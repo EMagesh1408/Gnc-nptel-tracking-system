@@ -1,0 +1,31 @@
+# Render Blueprint: creates the backend web service from this repository.
+# Render dashboard -> New -> Blueprint -> pick the repository. Values marked "sync: false" are asked for
+# during setup (they are secrets and are never stored in GitHub).
+services:
+  - type: web
+    name: nptel-backend
+    runtime: node
+    rootDir: backend
+    plan: free
+    region: singapore          # closest to Chennai; change if you prefer another region
+    buildCommand: npm install
+    startCommand: npm start
+    healthCheckPath: /api/health
+    autoDeploy: true
+    envVars:
+      - key: NODE_VERSION
+        value: 20
+      - key: MONGO_URI          # MongoDB Atlas connection string
+        sync: false
+      - key: JWT_SECRET         # generated for you: a long random value
+        generateValue: true
+      - key: JWT_EXPIRES_IN
+        value: 8h
+      - key: CLIENT_ORIGIN      # your Vercel address, e.g. https://nptel-tracking.vercel.app (no trailing slash)
+        sync: false
+      - key: TRUST_PROXY        # Render is a proxy: lets the login limits see each visitor's real address
+        value: "1"
+      - key: ADMIN_USERNAME     # your own admin login name; set it in the Render dashboard
+        sync: false
+      - key: ADMIN_PASSWORD     # 10+ characters, letters and numbers; used the first time the admin is created
+        sync: false

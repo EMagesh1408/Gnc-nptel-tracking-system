@@ -1,0 +1,15 @@
+{
+  "name": "nptel-tracking-system",
+  "private": true,
+  "version": "2.1.0",
+  "description": "One-step local setup and launcher for the NPTEL backend, main website and student portal",
+  "scripts": {
+    "setup": "node scripts/setup.js",
+    "start": "node scripts/start.js",
+    "dev": "node scripts/start.js",
+    "check": "node scripts/check.js"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}

@@ -1,0 +1,22 @@
+# Dependencies and build output
+node_modules/
+dist/
+
+# Secrets: NEVER upload these. Only the *.example files are safe to share.
+.env
+.env.*
+!.env.example
+*.env.local
+*.local
+backend/.env
+frontend/.env
+student-portal/.env
+*.pem
+*.key
+
+# Uploaded certificate files -- real user data, not source code.
+backend/uploads/
+
+# Logs and OS files
+*.log
+.DS_Store
