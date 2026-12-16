@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { cleanCertificateStatus, cleanExamStatus, gradeFromScore, CERTIFICATE_STATUSES, WITHHELD, EXAM_PASSED_ASSIGNMENT_FAILED, MIN_PASS_SCORE } from "../data/hierarchy";
+import { cleanCertificateStatus, cleanExamStatus, cleanExamFeeStatus, gradeFromScore, CERTIFICATE_STATUSES, WITHHELD, EXAM_PASSED_ASSIGNMENT_FAILED, MIN_PASS_SCORE } from "../data/hierarchy";
 import { useSessions } from "../context/SessionsContext";
 import Modal from "./Modal";
 import CourseSelect from "./CourseSelect";
@@ -19,6 +19,7 @@ const EMPTY = {
   enrollmentStatus: false,
   assignmentStatus: "Not Started",
   examRegistrationStatus: false,
+  examFeeStatus: "", // "" = not decided, "Paid" = Exam Fees Paid (registered), "Not Paid" = Exam Fees Not Paid
   examStatus: "", // "" = result not recorded yet; the choices are Attended and Absent
   certificateStatus: "Not Qualified",
   score: "",
@@ -45,6 +46,8 @@ export default function RecordModal({ student, record, onClose, onSave }) {
       ...record,
       certificateStatus: cert,
       courseDuration: normalizeDuration(record.courseDuration),
+      // Old records may only carry the Registered tick-box: registered (or attended/qualified) means fees were paid.
+      examFeeStatus: cleanExamFeeStatus(record.examFeeStatus) || (record.examRegistrationStatus || cert === "Qualified" ? "Paid" : ""),
       examStatus: cleanExamStatus(record.examStatus),
       assignmentStatus: cert === "Qualified" ? "Completed" : record.assignmentStatus || "Not Started",
       score: record.score ?? "",
@@ -72,19 +75,29 @@ export default function RecordModal({ student, record, onClose, onSave }) {
       // Absent: certificate locked to Not Qualified, score cleared.
       set({ examStatus: v, certificateStatus: "Not Qualified", score: "", assignmentStatus: record && !received ? form.assignmentStatus : form.assignmentStatus === "Completed" ? "In Progress" : form.assignmentStatus });
     } else if (v === "Attended") {
-      set({ examStatus: v, examRegistrationStatus: true, enrollmentStatus: true });
+      set({ examStatus: v, examRegistrationStatus: true, examFeeStatus: "Paid", enrollmentStatus: true });
     } else {
       set({ examStatus: v });
+    }
+  };
+
+  // Exam registration is chosen through the exam fee: Paid => Registered (and Enrolled, automatically);
+  // Not Paid (or blank) => Not Registered. The student stays Enrolled either way once the fee is Paid.
+  const changeExamFeeStatus = (v) => {
+    if (v === "Paid") {
+      set({ examFeeStatus: v, examRegistrationStatus: true, enrollmentStatus: true });
+    } else {
+      set({ examFeeStatus: v, examRegistrationStatus: false });
     }
   };
 
   // Each certificate status fills in what it implies, and clears what only exists for a Qualified course.
   const changeCertificateStatus = (v) => {
     if (v === "Qualified") {
-      set({ certificateStatus: v, enrollmentStatus: true, examRegistrationStatus: true, examStatus: "Attended", assignmentStatus: "Completed" });
+      set({ certificateStatus: v, enrollmentStatus: true, examRegistrationStatus: true, examFeeStatus: "Paid", examStatus: "Attended", assignmentStatus: "Completed" });
     } else if (v === WITHHELD || v === EXAM_PASSED_ASSIGNMENT_FAILED) {
       set({
-        certificateStatus: v, score: "", enrollmentStatus: true, examRegistrationStatus: true, examStatus: "Attended",
+        certificateStatus: v, score: "", enrollmentStatus: true, examRegistrationStatus: true, examFeeStatus: "Paid", examStatus: "Attended",
         assignmentStatus: v === EXAM_PASSED_ASSIGNMENT_FAILED && form.assignmentStatus === "Completed" ? "In Progress" : form.assignmentStatus,
       });
     } else {
@@ -111,6 +124,10 @@ export default function RecordModal({ student, record, onClose, onSave }) {
       payload.nationalRank = received && form.nationalRank !== "" ? Number(form.nationalRank) : null; // only a Qualified course can have one
       await onSave({
         ...payload,
+        // The server derives the same pair, but send them consistently so this form is never ambiguous.
+        examFeeStatus: examLocked || form.examStatus === "Attended" ? "Paid" : cleanExamFeeStatus(form.examFeeStatus),
+        examRegistrationStatus: examLocked || form.examStatus === "Attended" || form.examFeeStatus === "Paid",
+        enrollmentStatus: form.enrollmentStatus || examLocked || form.examStatus === "Attended" || form.examFeeStatus === "Paid",
         assignmentStatus: received ? "Completed" : form.assignmentStatus,
         score: !received || scoreNumber === null ? null : scoreNumber,
         courseStartDate: form.courseStartDate || null,
@@ -164,7 +181,28 @@ export default function RecordModal({ student, record, onClose, onSave }) {
         <Select label="Assignment Status" value={received ? "Completed" : form.assignmentStatus} onChange={(v) => set({ assignmentStatus: v })} disabled={received}
           options={["Not Started", "In Progress", ...(form.certificateStatus === EXAM_PASSED_ASSIGNMENT_FAILED ? [] : ["Completed"])]} />
 
-        <Check label="Exam Registration Status" checked={form.examRegistrationStatus} disabled={examLocked || form.examStatus === "Attended"} onChange={(v) => set({ examRegistrationStatus: v, ...(v ? { enrollmentStatus: true } : {}) })} />
+        <label className="flex flex-col gap-1 text-xs text-slate-500">
+          Exam Registration Status
+          <select
+            className="field w-full"
+            value={examLocked || form.examStatus === "Attended" ? "Paid" : cleanExamFeeStatus(form.examFeeStatus)}
+            disabled={examLocked || form.examStatus === "Attended"}
+            onChange={(e) => changeExamFeeStatus(e.target.value)}
+          >
+            <option value="">Not Registered</option>
+            <option value="Paid">Exam Fees Paid</option>
+            <option value="Not Paid">Exam Fees Not Paid</option>
+          </select>
+          <span>
+            {examLocked || form.examStatus === "Attended"
+              ? "Fees Paid is fixed here — this student attended the exam."
+              : form.examFeeStatus === "Paid"
+              ? "Registered for the exam. Enrolled is set automatically."
+              : form.examFeeStatus === "Not Paid"
+              ? "Not registered yet — fees not paid. The student is still Enrolled."
+              : "Choose Exam Fees Paid only after the student has paid and registered for the exam."}
+          </span>
+        </label>
         <label className="flex flex-col gap-1 text-xs text-slate-500">
           Exam Status
           <select className="field w-full" value={examLocked ? "Attended" : form.examStatus} disabled={examLocked} onChange={(e) => changeExamStatus(e.target.value)}>

@@ -1,4 +1,4 @@
-import { isQualified, programmeLabel, cleanCertificateStatus, cleanExamStatus, gradeFromScore, WITHHELD, EXAM_PASSED_ASSIGNMENT_FAILED } from "../data/hierarchy";
+import { isQualified, programmeLabel, cleanCertificateStatus, cleanExamStatus, gradeFromScore, examFeeLabel, WITHHELD, EXAM_PASSED_ASSIGNMENT_FAILED } from "../data/hierarchy";
 
 // Builds one table (header + rows) from a list of students -- one row per NPTEL course,
 // or a single row for a student with no course yet -- then saves it as Excel or PDF.
@@ -66,6 +66,7 @@ function buildTable(students, { showOrg = false, showVerified = false } = {}) {
     { header: "Session", get: (_s, r) => r?.session, width: 22 },
     { header: "Enrolled", get: (_s, r) => (r ? yesNo(r.enrollmentStatus || r.examRegistrationStatus || isQualified(r.certificateStatus)) : ""), width: 10 },
     { header: "Exam Registered", get: (_s, r) => (r ? yesNo(r.examRegistrationStatus || isQualified(r.certificateStatus)) : ""), width: 15 },
+    { header: "Exam Fees", get: (_s, r) => (r ? examFeeLabel(r) : ""), width: 18 },
     { header: "Exam Status", get: (_s, r) => (r ? (isQualified(r.certificateStatus) ? "Attended" : cleanExamStatus(r.examStatus) || "Pending") : ""), width: 14 },
     { header: "Certificate Status", get: (_s, r) => (r ? cleanCertificateStatus(r.certificateStatus) : ""), width: 30 },
     { header: "Score", get: (_s, r) => (r && isQualified(r.certificateStatus) && r.score !== null && r.score !== undefined ? r.score : "-"), width: 8 },

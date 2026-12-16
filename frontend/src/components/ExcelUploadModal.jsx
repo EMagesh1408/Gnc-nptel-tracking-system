@@ -89,6 +89,16 @@ export default function ExcelUploadModal({ school, department, onClose, onDone }
         <p className="text-xs text-slate-500">
           Use the NPTEL sheet format (download the template below). Each row adds one student and one course; the same register number (with the same name) can appear in several rows, and a student already in the system just gets the extra course. The same course can be repeated in a different session, but not twice in one session.
         </p>
+        <div className="text-xs text-slate-600 bg-slate-50 border border-slate-200 rounded-lg px-3 py-2 space-y-1">
+          <p className="font-medium text-slate-800">How Enrolled and Exam Registration are chosen automatically</p>
+          <ul className="list-disc list-inside space-y-0.5">
+            <li><strong>Enrolled:</strong> if the <em>Enrollment Status</em> column is blank, the student is marked Enrolled — the row is for a course they enrolled in. Write <em>Not Enrolled</em> only to stop that.</li>
+            <li><strong>Exam Fees Paid → Registered:</strong> write <em>Exam Fees Paid</em> in the <em>Exam Fees Status</em> column and the student is registered for the exam (Enrolled is also set automatically).</li>
+            <li><strong>Exam Fees Not Paid → Not Registered:</strong> write <em>Exam Fees Not Paid</em> and the student stays Enrolled but is not registered yet.</li>
+            <li><strong>Column left blank:</strong> a row with a <em>Date of Examination</em> is treated as Exam Fees Paid / Registered; a row without one is Exam Fees Not Paid / Not Registered. So fill the Exam Fees column whenever you have actually collected (or not collected) the fee — do not rely on the exam date.</li>
+          </ul>
+          <p>The Enrolled / Exam Fees columns in the preview below show exactly what will be saved for each row, so check them before clicking Upload.</p>
+        </div>
         <button className="btn-secondary text-xs inline-flex items-center gap-2" onClick={downloadStudentTemplate}>Download a blank template (.xlsx)</button>
 
         <label className="flex flex-col gap-1 text-xs text-slate-500">
@@ -115,7 +125,7 @@ export default function ExcelUploadModal({ school, department, onClose, onDone }
               <table className="w-full min-w-[640px]">
                 <thead className="bg-slate-50 sticky top-0">
                   <tr>
-                    {["Reg. Number", "Name", "Sec", "Session", "Course", "Weeks", "Start", "End", "Exam"].map((h) => <th key={h} className="px-2 py-1.5 text-left font-medium">{h}</th>)}
+                    {["Reg. Number", "Name", "Sec", "Session", "Course", "Weeks", "Start", "End", "Exam", "Enrolled", "Exam Fees"].map((h) => <th key={h} className="px-2 py-1.5 text-left font-medium">{h}</th>)}
                   </tr>
                 </thead>
                 <tbody>
@@ -130,6 +140,8 @@ export default function ExcelUploadModal({ school, department, onClose, onDone }
                       <td className="px-2 py-1.5 whitespace-nowrap">{r.courseStartDate || "—"}</td>
                       <td className="px-2 py-1.5 whitespace-nowrap">{r.courseEndDate || "—"}</td>
                       <td className="px-2 py-1.5 whitespace-nowrap">{r.examDate || "—"}</td>
+                      <td className="px-2 py-1.5 whitespace-nowrap">{r.enrollmentStatus === "Yes" ? "Enrolled" : r.enrollmentStatus === "No" ? "Not Enrolled" : r.enrollmentStatus || "—"}</td>
+                      <td className="px-2 py-1.5 whitespace-nowrap">{r.examFeeStatus === "Paid" ? "Exam Fees Paid" : r.examFeeStatus === "Not Paid" ? "Exam Fees Not Paid" : r.examFeeStatus || "—"}</td>
                     </tr>
                   ))}
                 </tbody>

@@ -2,7 +2,7 @@ import { CERT_RULE } from "../utils/certificate";
 import React, { useRef, useState } from "react";
 import Modal from "./Modal";
 import { CertBadge, TopBadge } from "./CourseTable";
-import { isQualified, cleanCertificateStatus, cleanExamStatus } from "../data/hierarchy";
+import { isQualified, cleanCertificateStatus, cleanExamStatus, examFeeLabel } from "../data/hierarchy";
 import { openCertificate } from "../api";
 import { useToast } from "../context/ToastContext";
 
@@ -177,6 +177,7 @@ export default function StudentDetailPanel({
                 <Detail label="Enrollment" value={r.enrollmentStatus ? "Enrolled" : "Not Enrolled"} />
                 <Detail label="Assignments" value={qualifiedOf(r) ? "Completed" : r.assignmentStatus} />
                 <Detail label="Exam Registration" value={r.examRegistrationStatus ? "Registered" : "Not Registered"} />
+                <Detail label="Exam Fees" value={examFeeLabel(r)} />
                 <Detail label="Exam Status" value={cleanExamStatus(r.examStatus) || "Result pending"} />
                 <Detail label="Certificate" value={cleanCertificateStatus(r.certificateStatus)} />
                 <Detail label="Score" value={qualifiedOf(r) ? r.score : ""} />

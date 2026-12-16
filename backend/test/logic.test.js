@@ -82,6 +82,38 @@ test("Withheld and Exam Passed - Assignment Failed", () => {
   assert.equal(normalizeRecord({ certificateStatus: "nonsense" }).certificateStatus, "Not Qualified");
 });
 
+test("exam fees: Paid registers (and enrolls), Not Paid does not, blank keeps legacy records honest", () => {
+  const { cleanExamFeeStatus } = require("../utils/academic");
+  assert.equal(cleanExamFeeStatus("Exam Fees Paid"), "Paid");
+  assert.equal(cleanExamFeeStatus("Exam Fees Not Paid"), "Not Paid");
+  assert.equal(cleanExamFeeStatus("Yes"), "Paid");
+  assert.equal(cleanExamFeeStatus(""), "");
+
+  const paid = normalizeRecord({ enrollmentStatus: false, examFeeStatus: "Paid" });
+  assert.equal(paid.examRegistrationStatus, true);
+  assert.equal(paid.enrollmentStatus, true);
+  assert.equal(paid.status, "Exam Registered");
+
+  const notPaid = normalizeRecord({ enrollmentStatus: true, examFeeStatus: "Not Paid", examRegistrationStatus: true });
+  assert.equal(notPaid.examFeeStatus, "Not Paid");
+  assert.equal(notPaid.examRegistrationStatus, false);
+  assert.equal(notPaid.enrollmentStatus, true);
+  assert.equal(notPaid.status, "Enrolled");
+
+  // Legacy record with only the old Registered tick: it must have paid.
+  const legacy = normalizeRecord({ examRegistrationStatus: true });
+  assert.equal(legacy.examFeeStatus, "Paid");
+  assert.equal(legacy.examRegistrationStatus, true);
+
+  // Attended / Qualified always imply the fee was paid, even if Not Paid was sent.
+  assert.equal(normalizeRecord({ examStatus: "Attended", examFeeStatus: "Not Paid" }).examFeeStatus, "Paid");
+  assert.equal(normalizeRecord({ certificateStatus: "Qualified", score: 80, examFeeStatus: "Not Paid" }).examFeeStatus, "Paid");
+
+  const { buildRecord } = require("../db/records");
+  assert.throws(() => buildRecord(null, { courseName: "X", examFeeStatus: "Maybe" }), /Exam Fees Paid or Exam Fees Not Paid/);
+  assert.equal(buildRecord(null, { courseName: "X", examFeeStatus: "Exam Fees Paid" }).examRegistrationStatus, true);
+});
+
 test("normalizeRecord: verified needs an uploaded certificate", () => {
   const r = normalizeRecord({ certificateStatus: "Qualified", verified: true, certificateDocUrl: "" });
   assert.equal(r.verified, false);

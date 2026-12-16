@@ -36,6 +36,33 @@ const EXAM_PASSED_ASSIGNMENT_FAILED = "Exam Passed - Assignment Failed";
 const CERTIFICATE_STATUSES = [NOT_QUALIFIED, QUALIFIED, WITHHELD, EXAM_PASSED_ASSIGNMENT_FAILED];
 const MIN_PASS_SCORE = 40;
 
+// Exam registration is fee-driven: a student is registered only after paying the exam fee.
+//   examFeeStatus "Paid"     -> examRegistrationStatus true  ("Exam Fees Paid")
+//   examFeeStatus "Not Paid" -> examRegistrationStatus false ("Exam Fees Not Paid", payment pending)
+//   examFeeStatus ""         -> not decided yet (old records with no fee recorded)
+// The boolean examRegistrationStatus is kept (dashboards/analytics count it) but is always
+// derived from examFeeStatus here, never stored independently.
+const EXAM_FEE_PAID = "Paid";
+const EXAM_FEE_NOT_PAID = "Not Paid";
+const EXAM_FEE_STATUSES = [EXAM_FEE_PAID, EXAM_FEE_NOT_PAID];
+const _feeKey = (v) => String(v ?? "").trim().toLowerCase().replace(/[^a-z0-9]/g, "");
+const _FEE_PAID_WORDS = new Set(["paid", "examfeepaid", "feespaid", "examfeespaid", "yes", "y", "true", "1", "registered", "examregistered"]);
+const _FEE_NOT_PAID_WORDS = new Set(["notpaid", "examfeesnotpaid", "feesnotpaid", "examfeenotpaid", "unpaid", "notregistered", "examnotregistered", "no", "n", "false", "0", "pending", "notpaidyet", "feespending", "examfeespending"]);
+// Returns "Paid" / "Not Paid" / "" (blank). Unknown non-blank text also returns "" here;
+// buildRecord()/bulk upload reject it with a clear message before it reaches this point.
+const cleanExamFeeStatus = (v) => {
+  if (typeof v === "boolean") return v ? EXAM_FEE_PAID : EXAM_FEE_NOT_PAID;
+  const k = _feeKey(v);
+  if (_FEE_PAID_WORDS.has(k)) return EXAM_FEE_PAID;
+  if (_FEE_NOT_PAID_WORDS.has(k)) return EXAM_FEE_NOT_PAID;
+  return "";
+};
+const isKnownExamFeeStatus = (v) => {
+  if (typeof v === "boolean") return true;
+  const k = _feeKey(v);
+  return k === "" || _FEE_PAID_WORDS.has(k) || _FEE_NOT_PAID_WORDS.has(k);
+};
+
 // The grade is never typed in; it always follows the score:
 //   90-100 Elite+Gold | 75-89 Elite+Silver | 60-74 Elite | 40-59 Successfully Completed
 // Below 40 there is no certificate, so no grade.
@@ -60,6 +87,8 @@ const gradeFromScore = (score) => {
 //   - Withheld and Exam Passed - Assignment Failed imply the exam was attended (and the assignment is not Completed
 //     for the latter).
 //   - Exam attended implies exam registration; exam registration implies enrollment.
+//   - Exam registration follows the exam fee: "Paid" = registered, "Not Paid" = not registered yet.
+//     Qualified / Withheld / Exam Passed - Assignment Failed / Attended all imply the fee was paid.
 //   - Score and grade only exist when the student is Qualified. The grade is always worked out from the score.
 //   - Verified only makes sense once a certificate file has actually been uploaded.
 //   - The overall status is always derived, never typed in.
@@ -90,7 +119,21 @@ const normalizeRecord = (r) => {
   const validRank = r.nationalRank !== null && r.nationalRank !== undefined && r.nationalRank !== "" && Number.isInteger(rank) && rank >= 1 && rank <= 5;
   r.nationalRank = cert === QUALIFIED && validRank ? rank : null;
   r.topPerformer = r.nationalRank !== null;
-  if (r.examStatus === "Attended") r.examRegistrationStatus = true;
+  // Exam fee <-> exam registration (kept in sync both ways, so old data that only has the
+  // boolean still reads correctly: registered => fees were paid).
+  r.examFeeStatus = cleanExamFeeStatus(r.examFeeStatus);
+  if (cert === QUALIFIED || cert === WITHHELD || cert === EXAM_PASSED_ASSIGNMENT_FAILED || r.examStatus === "Attended") {
+    r.examFeeStatus = EXAM_FEE_PAID;
+  }
+  if (r.examFeeStatus === EXAM_FEE_PAID) {
+    r.examRegistrationStatus = true;
+  } else if (r.examFeeStatus === EXAM_FEE_NOT_PAID) {
+    r.examRegistrationStatus = false;
+  } else if (r.examRegistrationStatus) {
+    r.examFeeStatus = EXAM_FEE_PAID; // legacy record: registered before the fee dropdown existed
+  } else {
+    r.examRegistrationStatus = false;
+  }
   if (r.examRegistrationStatus) r.enrollmentStatus = true;
   if (!r.certificateDocUrl) {
     r.verified = false;
@@ -103,4 +146,5 @@ const normalizeRecord = (r) => {
 module.exports = {
   isPostGraduate, validYearsFor, academicYearFromSession, deriveLifecycleStage, normalizeRecord,
   gradeFromScore, EXAM_STATUSES, CERTIFICATE_STATUSES, MIN_PASS_SCORE,
+  EXAM_FEE_STATUSES, EXAM_FEE_PAID, EXAM_FEE_NOT_PAID, cleanExamFeeStatus, isKnownExamFeeStatus,
 };

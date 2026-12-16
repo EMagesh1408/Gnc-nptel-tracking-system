@@ -24,7 +24,7 @@ const STUDENT_FIELDS = ["registerNumber", "name", "programme", "academicYear", "
 const RECORD_FIELDS = [
   "courseName", "courseId", "courseDuration", "session", "onlinePlatform", "semester", "examDate", "credit",
   "courseStartDate", "courseEndDate", "instructorInstitute", "enrollmentStatus", "assignmentStatus",
-  "examRegistrationStatus", "examStatus", "certificateStatus", "score", "grade", "nationalRank", "remarks",
+  "examRegistrationStatus", "examFeeStatus", "examStatus", "certificateStatus", "score", "grade", "nationalRank", "remarks",
 ];
 const pick = (source, keys) => {
   const out = {};
@@ -32,8 +32,19 @@ const pick = (source, keys) => {
   return out;
 };
 
-// Excel cells rarely come through as real booleans -- "Yes", "TRUE", "1", "Y" etc. all count as true.
-const parseBoolLike = (v) => ["true", "yes", "y", "1"].includes(String(v ?? "").trim().toLowerCase());
+// Bulk-upload status cells, three ways: true / false / null (blank = "decide it automatically").
+// Anything else written in the cell is undefined ("not understood") so the row is skipped with a
+// reason instead of being silently guessed. The frontend sheet parser applies the same rules for
+// the preview; this is the server-side guarantee for direct API uploads.
+const _flagKey = (v) => String(v ?? "").trim().toLowerCase().replace(/[^a-z0-9]/g, "");
+const parseFlagCell = (v) => {
+  if (typeof v === "boolean") return v;
+  const k = _flagKey(v);
+  if (k === "") return null;
+  if (["true", "yes", "y", "1", "enrolled", "registered", "examregistered", "paid", "examfeepaid"].includes(k)) return true;
+  if (["false", "no", "n", "0", "notenrolled", "notregistered", "examnotregistered", "notpaid", "examfeesnotpaid", "unpaid", "pending"].includes(k)) return false;
+  return undefined;
+};
 
 // Admin: always. Staff/HOD: only students of their own school + department.
 const canAccessStudent = (user, student) => {
@@ -245,7 +256,25 @@ router.post("/bulk", authorize("staff", "hod"), async (req, res) => {
         let record = null;
         if (has(row.courseName)) {
           const examDate = toDate(row.examDate);
-          const examRegistered = has(row.examRegistrationStatus) ? parseBoolLike(row.examRegistrationStatus) : !!examDate;
+          // ---- Enrolled / Exam Fees: explicit sheet value wins, otherwise automatic (see ExcelUploadModal) ----
+          // 1) Enrollment Status cell blank  -> Enrolled, because the row exists only for a course the
+          //    student enrolled in. Written as No/Not Enrolled -> Not Enrolled.
+          // 2) Exam Fees Status cell written (Paid / Exam Fees Paid / Not Paid / Yes / No ...) -> that decides
+          //    registration: Paid = Registered, Not Paid = Not Registered (still Enrolled).
+          // 3) Exam Fees blank but "Exam Registration Status" written -> Registered/Yes = Paid, otherwise Not Paid.
+          // 4) Both blank -> automatic from the exam date (the college sheet's existing behaviour):
+          //    a Date of Examination is filled in => Exam Fees Paid / Registered; no exam date => Exam Fees Not Paid.
+          // An unrecognised word in any of these cells skips the row with a reason -- never a silent guess.
+          const enrollCell = parseFlagCell(row.enrollmentStatus);
+          const feeCell = parseFlagCell(row.examFeeStatus);
+          const regCell = parseFlagCell(row.examRegistrationStatus);
+          if (enrollCell === undefined || feeCell === undefined || regCell === undefined) {
+            skipped.push({ row: rowLabel, reason: "Enrollment Status / Exam Fees Status cell not understood -- use Enrolled or Not Enrolled, and Exam Fees Paid or Exam Fees Not Paid (or leave blank)" });
+            continue;
+          }
+          const examFeeStatus = feeCell !== null ? (feeCell ? "Paid" : "Not Paid") : regCell !== null ? (regCell ? "Paid" : "Not Paid") : examDate ? "Paid" : "Not Paid";
+          const examRegistered = examFeeStatus === "Paid";
+          const enrolled = enrollCell !== null ? enrollCell : true;
           record = buildRecord(null, {
             courseName: text(row.courseName),
             courseId: text(row.courseId),
@@ -257,8 +286,9 @@ router.post("/bulk", authorize("staff", "hod"), async (req, res) => {
             session: text(row.session),
             onlinePlatform: text(row.onlinePlatform) || "SWAYAM-NPTEL",
             semester: text(row.semester),
-            enrollmentStatus: has(row.enrollmentStatus) ? parseBoolLike(row.enrollmentStatus) : true,
+            enrollmentStatus: enrolled || examRegistered,
             examRegistrationStatus: examRegistered,
+            examFeeStatus,
             addedBy: req.user._id,
           });
         }

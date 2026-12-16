@@ -99,6 +99,7 @@ create table if not exists nptel_records (
   enrollment_status         boolean     not null default false,
   assignment_status         text        not null default 'Not Started' check (assignment_status in ('Not Started', 'In Progress', 'Completed')),
   exam_registration_status  boolean     not null default false,
+  exam_fee_status           text        not null default '' check (exam_fee_status in ('', 'Paid', 'Not Paid')),
   exam_status               text        not null default '' check (exam_status in ('', 'Attended', 'Absent')),
   certificate_status        text        not null default 'Not Qualified'
                             check (certificate_status in ('Not Qualified', 'Qualified', 'Withheld', 'Exam Passed - Assignment Failed')),
@@ -125,6 +126,15 @@ do $$ begin
     alter table nptel_records add constraint nptel_records_national_rank_chk check (national_rank is null or national_rank between 1 and 5);
   end if;
 end $$;
+-- Exam fees ("Paid" = registered for the exam, "Not Paid" = not registered yet, '' = not decided).
+-- Existing rows: a record already marked exam-registered must have paid, so backfill it as Paid.
+alter table nptel_records add column if not exists exam_fee_status text not null default '';
+do $$ begin
+  if not exists (select 1 from pg_constraint where conname = 'nptel_records_exam_fee_status_chk') then
+    alter table nptel_records add constraint nptel_records_exam_fee_status_chk check (exam_fee_status in ('', 'Paid', 'Not Paid'));
+  end if;
+end $$;
+update nptel_records set exam_fee_status = 'Paid' where exam_fee_status = '' and exam_registration_status;
 create index if not exists nptel_records_student_idx on nptel_records (student_id, seq);
 create index if not exists nptel_records_session_idx on nptel_records (session);
 -- The same course cannot be recorded twice for one student in the same session (capitals and extra spaces are

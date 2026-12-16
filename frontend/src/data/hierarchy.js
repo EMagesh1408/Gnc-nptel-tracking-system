@@ -114,6 +114,32 @@ export const isQualified = (status) => status === "Qualified" || status === "Rec
 export const EXAM_STATUSES = ["Attended", "Absent"];
 export const cleanExamStatus = (v) => (EXAM_STATUSES.includes(v) ? v : "");
 
+// Exam fees drive exam registration: "Paid" = Registered, "Not Paid" = Not Registered yet, "" = not decided.
+// Same tolerant spellings as the backend (backend/utils/academic.js) -- keep both in sync.
+export const EXAM_FEE_PAID = "Paid";
+export const EXAM_FEE_NOT_PAID = "Not Paid";
+export const EXAM_FEE_STATUSES = [EXAM_FEE_PAID, EXAM_FEE_NOT_PAID];
+const _feeKey = (v) => String(v ?? "").trim().toLowerCase().replace(/[^a-z0-9]/g, "");
+export const cleanExamFeeStatus = (v) => {
+  if (typeof v === "boolean") return v ? EXAM_FEE_PAID : EXAM_FEE_NOT_PAID;
+  const k = _feeKey(v);
+  if (["paid", "examfeepaid", "feespaid", "examfeespaid", "yes", "y", "true", "1", "registered", "examregistered"].includes(k)) return EXAM_FEE_PAID;
+  if (["notpaid", "examfeesnotpaid", "feesnotpaid", "examfeenotpaid", "unpaid", "notregistered", "examnotregistered", "no", "n", "false", "0", "pending", "notpaidyet", "feespending", "examfeespending"].includes(k)) return EXAM_FEE_NOT_PAID;
+  return "";
+};
+// The fee status to show for a record. Old records have no fee stored but may be Registered --
+// they must have paid, so they read as "Paid" (the server backfills the same rule on save).
+export const examFeeOf = (r) => {
+  if (!r) return "";
+  const fee = cleanExamFeeStatus(r.examFeeStatus);
+  if (fee) return fee;
+  return r.examRegistrationStatus || cleanExamStatus(r.examStatus) === "Attended" ? EXAM_FEE_PAID : "";
+};
+export const examFeeLabel = (r) => {
+  const fee = examFeeOf(r);
+  return fee === EXAM_FEE_PAID ? "Exam Fees Paid" : fee === EXAM_FEE_NOT_PAID ? "Exam Fees Not Paid" : "Not Registered";
+};
+
 // Certificate status options. "Received" (very old data) is shown as Qualified.
 export const WITHHELD = "Withheld";
 export const EXAM_PASSED_ASSIGNMENT_FAILED = "Exam Passed - Assignment Failed";

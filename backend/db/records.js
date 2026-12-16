@@ -1,6 +1,6 @@
 // The rules for ONE NPTEL course record: defaults, value checks and the consistency rules of utils/academic.js.
 // Pure functions (no database), used before every insert / update so bad combinations can never be stored.
-const { normalizeRecord, CERTIFICATE_STATUSES, MIN_PASS_SCORE } = require("../utils/academic");
+const { normalizeRecord, CERTIFICATE_STATUSES, MIN_PASS_SCORE, cleanExamFeeStatus, isKnownExamFeeStatus } = require("../utils/academic");
 const { normalizeDuration } = require("../utils/duration");
 const { invalid } = require("../utils/errors");
 
@@ -10,7 +10,7 @@ const FIELDS = [
   ["onlinePlatform", "online_platform"], ["semester", "semester"], ["examDate", "exam_date"], ["credit", "credit"],
   ["courseStartDate", "course_start_date"], ["courseEndDate", "course_end_date"], ["instructorInstitute", "instructor_institute"],
   ["enrollmentStatus", "enrollment_status"], ["assignmentStatus", "assignment_status"],
-  ["examRegistrationStatus", "exam_registration_status"], ["examStatus", "exam_status"], ["certificateStatus", "certificate_status"],
+  ["examRegistrationStatus", "exam_registration_status"], ["examFeeStatus", "exam_fee_status"], ["examStatus", "exam_status"], ["certificateStatus", "certificate_status"],
   ["score", "score"], ["grade", "grade"], ["certificateDocUrl", "certificate_doc_url"], ["certificateFileName", "certificate_file_name"],
   ["certificateReceivedDate", "certificate_received_date"], ["verified", "verified"], ["verifiedAt", "verified_at"],
   ["certificateSource", "certificate_source"], ["topPerformer", "top_performer"], ["nationalRank", "national_rank"], ["remarks", "remarks"], ["status", "status"],
@@ -18,14 +18,14 @@ const FIELDS = [
 ];
 
 const DATE_FIELDS = ["examDate", "courseStartDate", "courseEndDate", "certificateReceivedDate", "verifiedAt"];
-const STRING_FIELDS = ["courseId", "session", "onlinePlatform", "semester", "instructorInstitute", "grade", "certificateDocUrl", "certificateFileName", "remarks"];
+const STRING_FIELDS = ["courseId", "session", "onlinePlatform", "semester", "instructorInstitute", "grade", "certificateDocUrl", "certificateFileName", "remarks", "examFeeStatus"];
 const ASSIGNMENT_STATUSES = ["Not Started", "In Progress", "Completed"];
 const CERTIFICATE_SOURCES = ["", "staff", "student"];
 
 const defaults = () => ({
   courseName: "", courseId: "", courseDuration: "", session: "", onlinePlatform: "SWAYAM-NPTEL", semester: "",
   examDate: null, credit: null, courseStartDate: null, courseEndDate: null, instructorInstitute: "",
-  enrollmentStatus: false, assignmentStatus: "Not Started", examRegistrationStatus: false, examStatus: "",
+  enrollmentStatus: false, assignmentStatus: "Not Started", examRegistrationStatus: false, examFeeStatus: "", examStatus: "",
   certificateStatus: "Not Qualified", score: null, grade: "", certificateDocUrl: "", certificateFileName: "",
   certificateReceivedDate: null, verified: false, verifiedAt: null, certificateSource: "", topPerformer: false, nationalRank: null,
   remarks: "", status: "Not Enrolled", addedBy: null,
@@ -63,6 +63,12 @@ const buildRecord = (base, changes = {}) => {
 
   r.enrollmentStatus = r.enrollmentStatus === true || r.enrollmentStatus === "true";
   r.examRegistrationStatus = r.examRegistrationStatus === true || r.examRegistrationStatus === "true";
+  // Exam fees: accept the dropdown values ("Paid" / "Not Paid") and the spellings sheets use
+  // ("Exam Fees Paid", "Yes", ...). Anything else typed in is refused, not silently dropped.
+  if (changes.examFeeStatus !== undefined && !isKnownExamFeeStatus(changes.examFeeStatus)) {
+    throw invalid("Exam fees status must be Exam Fees Paid or Exam Fees Not Paid");
+  }
+  r.examFeeStatus = typeof r.examFeeStatus === "boolean" ? (r.examFeeStatus ? "Paid" : "Not Paid") : String(r.examFeeStatus ?? "").trim();
   r.topPerformer = r.topPerformer === true || r.topPerformer === "true";
   r.nationalRank = toNumberOrNull(r.nationalRank, "NPTEL Top 5 rank");
   if (r.nationalRank !== null && (!Number.isInteger(r.nationalRank) || r.nationalRank < 1 || r.nationalRank > 5)) {

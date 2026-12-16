@@ -220,6 +220,8 @@ test("Excel upload: new student, extra course for a known student, repeats and w
   assert.ok(r.data.skipped.some((s) => /must match/.test(s.reason)));
   const one = (await call("GET", "/api/students?search=bulk%20one", { token: S.staff })).data[0];
   assert.deepEqual(one.nptelRecords.map((x) => x.courseDuration), ["12 Weeks", "12 Weeks"]);
+  // No Exam Fees / exam-date cells in those rows: auto Enrolled, Exam Fees Not Paid (not registered).
+  assert.ok(one.nptelRecords.every((x) => x.enrollmentStatus === true && x.examFeeStatus === "Not Paid" && x.examRegistrationStatus === false));
 });
 
 test("editing a student and a course; the course and session rule also applies to edits", { skip: SKIP }, async () => {

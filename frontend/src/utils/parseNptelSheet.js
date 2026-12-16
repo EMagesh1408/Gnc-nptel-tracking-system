@@ -27,6 +27,11 @@ const COLUMNS = {
   courseName: ["nameofthecourse", "coursename", "course", "coursetitle", "nptelcourse"],
   examDate: ["dateofexamination", "examdate", "examinationdate", "dateofexam"],
   credit: ["credit", "credits", "creditpoints"],
+  // Optional columns (the template has them; old college sheets may not -- then the values are
+  // worked out automatically below and the server applies the same rules again).
+  enrollmentStatus: ["enrollmentstatus", "enrolledstatus", "enrolled"],
+  examRegistrationStatus: ["examregistrationstatus", "examregisteredstatus", "examregistered"],
+  examFeeStatus: ["examfeesstatus", "examfeestatus", "examfeespaidstatus", "feesstatus", "examfee", "examfees"],
 };
 const REQUIRED = { registerNumber: "Reg. Number", name: "Name of the student", programme: "Programme", year: "Year", courseName: "Name of the Course" };
 
@@ -68,6 +73,44 @@ const cleanSession = (raw, startIso) => {
   if (!t) return sessionFromDate(startIso);
   return KNOWN_SESSIONS.find((s) => norm(s) === norm(t)) || t;
 };
+
+// A status cell written in the sheet: true / false / null (blank). Unrecognised text stays as the
+// raw text, so the server skips that row with a reason instead of guessing.
+const flagKey = (v) => String(v ?? "").trim().toLowerCase().replace(/[^a-z0-9]/g, "");
+function flagCell(v) {
+  if (typeof v === "boolean") return v;
+  const k = flagKey(v);
+  if (k === "") return null;
+  if (["true", "yes", "y", "1", "enrolled", "registered", "examregistered", "paid", "examfeepaid"].includes(k)) return true;
+  if (["false", "no", "n", "0", "notenrolled", "notregistered", "examnotregistered", "notpaid", "examfeesnotpaid", "unpaid", "pending"].includes(k)) return false;
+  return String(v).trim();
+}
+
+// How Enrolled + Exam Fees are chosen for one sheet row. The server (POST /students/bulk) applies
+// exactly the same rules; this runs first so the upload preview can show the result before saving.
+//   1. "Enrollment Status" written -> that decides. Blank -> Enrolled (the row is for a course the
+//      student enrolled in -- with a course name present).
+//   2. "Exam Fees Status" written (Exam Fees Paid / Exam Fees Not Paid) -> that decides registration.
+//   3. Fees blank but "Exam Registration Status" written -> Registered = Paid, Not Registered = Not Paid.
+//   4. Both blank -> automatic: a Date of Examination is filled in => Exam Fees Paid / Registered,
+//      no exam date => Exam Fees Not Paid / Not Registered (but still Enrolled).
+function deriveUploadStatuses(row) {
+  const enroll = flagCell(row.enrollmentStatus);
+  const fee = flagCell(row.examFeeStatus);
+  const reg = flagCell(row.examRegistrationStatus);
+  const raw = (c) => (c !== null && typeof c === "string" ? c : "");
+  if (typeof enroll === "string" || typeof fee === "string" || typeof reg === "string") {
+    return { ...row, enrollmentStatus: raw(enroll) || row.enrollmentStatus, examFeeStatus: raw(fee) || row.examFeeStatus, examRegistrationStatus: raw(reg) || row.examRegistrationStatus };
+  }
+  const examFeeStatus = fee !== null ? (fee ? "Paid" : "Not Paid") : reg !== null ? (reg ? "Paid" : "Not Paid") : row.examDate ? "Paid" : "Not Paid";
+  const enrolled = enroll !== null ? enroll : !!row.courseName;
+  return {
+    ...row,
+    enrollmentStatus: enrolled || examFeeStatus === "Paid" ? "Yes" : "No",
+    examRegistrationStatus: examFeeStatus === "Paid" ? "Yes" : "No",
+    examFeeStatus,
+  };
+}
 
 export function parseNptelSheet(arrayBuffer) {
   const wb = XLSX.read(arrayBuffer, { type: "array" });
@@ -116,8 +159,12 @@ export function parseNptelSheet(arrayBuffer) {
         courseEndDate: parseDate(cell(row, "courseEndDate")),
         examDate: parseDate(cell(row, "examDate")),
         credit: text(row, "credit"),
+        enrollmentStatus: text(row, "enrollmentStatus"),
+        examRegistrationStatus: text(row, "examRegistrationStatus"),
+        examFeeStatus: text(row, "examFeeStatus"),
       };
-    });
+    })
+    .map(deriveUploadStatuses);
 
   return rows.length ? { rows, error: "" } : { rows: [], error: "No student rows found under the header." };
 }
