@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { cleanCertificateStatus, cleanExamStatus, cleanExamFeeStatus, gradeFromScore, CERTIFICATE_STATUSES, WITHHELD, EXAM_PASSED_ASSIGNMENT_FAILED, MIN_PASS_SCORE } from "../data/hierarchy";
+import { cleanCertificateStatus, cleanExamStatus, cleanExamFeeStatus, examFeeOf, gradeFromScore, CERTIFICATE_STATUSES, WITHHELD, EXAM_PASSED_ASSIGNMENT_FAILED, MIN_PASS_SCORE } from "../data/hierarchy";
 import { useSessions } from "../context/SessionsContext";
 import Modal from "./Modal";
 import CourseSelect from "./CourseSelect";
@@ -124,10 +124,11 @@ export default function RecordModal({ student, record, onClose, onSave }) {
       payload.nationalRank = received && form.nationalRank !== "" ? Number(form.nationalRank) : null; // only a Qualified course can have one
       await onSave({
         ...payload,
-        // The server derives the same pair, but send them consistently so this form is never ambiguous.
-        examFeeStatus: examLocked || form.examStatus === "Attended" ? "Paid" : cleanExamFeeStatus(form.examFeeStatus),
-        examRegistrationStatus: examLocked || form.examStatus === "Attended" || form.examFeeStatus === "Paid",
-        enrollmentStatus: form.enrollmentStatus || examLocked || form.examStatus === "Attended" || form.examFeeStatus === "Paid",
+        // The dropdown shows only Registered (= "Paid") / Not Registered (= "Not Paid");
+        // the server derives the same pair, but send them consistently so this form is never ambiguous.
+        examFeeStatus: examLocked || form.examStatus === "Attended" || examFeeOf(form) === "Paid" ? "Paid" : "Not Paid",
+        examRegistrationStatus: examLocked || form.examStatus === "Attended" || examFeeOf(form) === "Paid",
+        enrollmentStatus: form.enrollmentStatus || examLocked || form.examStatus === "Attended" || examFeeOf(form) === "Paid",
         assignmentStatus: received ? "Completed" : form.assignmentStatus,
         score: !received || scoreNumber === null ? null : scoreNumber,
         courseStartDate: form.courseStartDate || null,
@@ -183,24 +184,23 @@ export default function RecordModal({ student, record, onClose, onSave }) {
 
         <label className="flex flex-col gap-1 text-xs text-slate-500">
           Exam Registration Status
+          {/* Shown simply as Registered / Not Registered. Internally Registered still stores
+              examFeeStatus "Paid" and Not Registered "Not Paid", so dashboards and old data are unchanged. */}
           <select
             className="field w-full"
-            value={examLocked || form.examStatus === "Attended" ? "Paid" : cleanExamFeeStatus(form.examFeeStatus)}
+            value={examLocked || form.examStatus === "Attended" || examFeeOf(form) === "Paid" ? "Paid" : "Not Paid"}
             disabled={examLocked || form.examStatus === "Attended"}
             onChange={(e) => changeExamFeeStatus(e.target.value)}
           >
-            <option value="">Not Registered</option>
-            <option value="Paid">Exam Fees Paid</option>
-            <option value="Not Paid">Exam Fees Not Paid</option>
+            <option value="Paid">Registered</option>
+            <option value="Not Paid">Not Registered</option>
           </select>
           <span>
             {examLocked || form.examStatus === "Attended"
-              ? "Fees Paid is fixed here — this student attended the exam."
-              : form.examFeeStatus === "Paid"
+              ? "Registered is fixed here — this student attended the exam."
+              : examFeeOf(form) === "Paid"
               ? "Registered for the exam. Enrolled is set automatically."
-              : form.examFeeStatus === "Not Paid"
-              ? "Not registered yet — fees not paid. The student is still Enrolled."
-              : "Choose Exam Fees Paid only after the student has paid and registered for the exam."}
+              : "Not registered for the exam yet. The student can still be Enrolled."}
           </span>
         </label>
         <label className="flex flex-col gap-1 text-xs text-slate-500">
