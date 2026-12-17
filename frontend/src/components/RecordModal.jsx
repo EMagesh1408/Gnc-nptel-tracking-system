@@ -23,7 +23,8 @@ const EMPTY = {
   examStatus: "", // "" = result not recorded yet; the choices are Attended and Absent
   certificateStatus: "Not Qualified",
   score: "",
-  nationalRank: "",
+  topPerformer: false,
+  nationalRank: "", // legacy 1-5 rank, kept only so old Top 5 records keep theirs; not shown any more
   remarks: "",
 };
 
@@ -51,6 +52,8 @@ export default function RecordModal({ student, record, onClose, onSave }) {
       examStatus: cleanExamStatus(record.examStatus),
       assignmentStatus: cert === "Qualified" ? "Completed" : record.assignmentStatus || "Not Started",
       score: record.score ?? "",
+      // Tick the box for old records starred by either the flag or the old 1-5 rank dropdown.
+      topPerformer: record.topPerformer === true || !!record.nationalRank,
       nationalRank: record.nationalRank ?? "",
       courseStartDate: toDateInput(record.courseStartDate),
       courseEndDate: toDateInput(record.courseEndDate),
@@ -63,6 +66,7 @@ export default function RecordModal({ student, record, onClose, onSave }) {
   const set = (patch) => setForm((f) => ({ ...f, ...patch }));
 
   const received = form.certificateStatus === "Qualified"; // Qualified unlocks Score (and so the Grade)
+  const top5Checked = form.topPerformer === true || (form.nationalRank !== "" && form.nationalRank !== null && form.nationalRank !== undefined);
   const absent = form.examStatus === "Absent"; // an absent student has no certificate: the status is locked
   const examLocked = NEEDS_ATTENDED.includes(form.certificateStatus); // these statuses always mean "Attended"
   const grade = received ? gradeFromScore(form.score) : ""; // never typed in: it always follows the score
@@ -120,8 +124,8 @@ export default function RecordModal({ student, record, onClose, onSave }) {
       const payload = { ...form };
       delete payload.status; // overall status is worked out by the server
       delete payload.grade; // the grade is worked out from the score by the server
-      delete payload.topPerformer; // worked out by the server from the national rank
-      payload.nationalRank = received && form.nationalRank !== "" ? Number(form.nationalRank) : null; // only a Qualified course can have one
+      payload.topPerformer = received && top5Checked; // the NPTEL Top 5 tick-box; only a Qualified course can have one
+      payload.nationalRank = received && top5Checked && form.nationalRank !== "" && form.nationalRank !== null && form.nationalRank !== undefined && Number.isInteger(Number(form.nationalRank)) ? Number(form.nationalRank) : null; // keep a legacy rank if the record already had one
       await onSave({
         ...payload,
         // The dropdown shows only Registered (= "Paid") / Not Registered (= "Not Paid");
@@ -252,14 +256,19 @@ export default function RecordModal({ student, record, onClose, onSave }) {
           </div>
         </div>
 
-        <label className={`sm:col-span-2 flex flex-col gap-2 rounded-xl border px-4 py-3 transition ${received && form.nationalRank !== "" ? "border-amber-300 bg-amber-50 shadow-[0_0_0_3px_rgba(245,185,59,0.18)]" : received ? "border-slate-200 bg-white" : "border-slate-200 bg-slate-50 opacity-60"}`}>
-          <span className="text-sm font-semibold text-slate-800">★ NPTEL Top 5 rank</span>
-          <select className="field w-full" value={received ? form.nationalRank : ""} disabled={!received} onChange={(e) => set({ nationalRank: e.target.value })}>
-            <option value="">Not in the NPTEL Top 5</option>
-            {[1, 2, 3, 4, 5].map((n) => <option key={n} value={n}>NPTEL Top 5 – Rank {n}</option>)}
-          </select>
-          <span className="block text-xs text-slate-500">{received ? "Choose a rank only if NPTEL has announced this student in the Top 5 for this course. It shows a gold star in the records table, the student’s panel, the student portal and the reports." : "Unlocks when the certificate status is Qualified."}</span>
-        </label>
+        <div className={`sm:col-span-2 flex flex-col gap-2 rounded-xl border px-4 py-3 transition ${received && top5Checked ? "border-amber-300 bg-amber-50 shadow-[0_0_0_3px_rgba(245,185,59,0.18)]" : received ? "border-slate-200 bg-white" : "border-slate-200 bg-slate-50 opacity-60"}`}>
+          <label className={`flex items-center gap-2.5 text-sm font-semibold text-slate-800 ${!received ? "cursor-not-allowed" : "cursor-pointer"}`}>
+            <input
+              type="checkbox"
+              className="w-5 h-5 accent-amber-500 shrink-0"
+              checked={received && top5Checked}
+              disabled={!received}
+              onChange={(e) => set({ topPerformer: e.target.checked, nationalRank: e.target.checked ? form.nationalRank : "" })}
+            />
+            <span>★ NPTEL Top 5</span>
+          </label>
+          <span className="block text-xs text-slate-500">{received ? "Tick only if NPTEL has announced this student in the Top 5 for this course. It shows a gold star in the records table, the student’s panel, the student portal and the reports." : "Unlocks when the certificate status is Qualified."}</span>
+        </div>
 
         <Text label="Remarks" value={form.remarks} onChange={(v) => set({ remarks: v })} span2 />
 

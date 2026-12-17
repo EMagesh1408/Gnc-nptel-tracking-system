@@ -68,7 +68,10 @@ const courseState = (r) => {
   return { state: "ready", canUpload: true, result, text: "Ready for your certificate" };
 };
 
-const publicCourse = (r) => ({ id: r._id, courseName: r.courseName, session: r.session || "", topPerformer: r.certificateStatus === "Qualified" && Number.isInteger(r.nationalRank) && r.nationalRank >= 1 && r.nationalRank <= 5, nationalRank: r.certificateStatus === "Qualified" && r.nationalRank >= 1 && r.nationalRank <= 5 ? r.nationalRank : null, ...courseState(r) });
+const publicCourse = (r) => {
+  const validRank = r.certificateStatus === "Qualified" && Number.isInteger(r.nationalRank) && r.nationalRank >= 1 && r.nationalRank <= 5;
+  return { id: r._id, courseName: r.courseName, session: r.session || "", topPerformer: r.certificateStatus === "Qualified" && (r.topPerformer === true || validRank), nationalRank: validRank ? r.nationalRank : null, ...courseState(r) };
+};
 
 // GET /api/portal/app-info
 // The student portal asks for its editable branding text before anyone signs in. Nothing is customised

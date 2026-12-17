@@ -170,17 +170,22 @@ test("certificate type is decided by file bytes, not the name", () => {
   assert.equal(detectContentType(Buffer.from("MZ executable bytes")), "");
 });
 
-test("top performer only survives on a Qualified course", () => {
+test("NPTEL Top 5 tick-box only survives on a Qualified course", () => {
+  // Legacy rank still counts and is preserved.
   const q = normalizeRecord({ certificateStatus: "Qualified", score: 92, nationalRank: 3 });
   assert.equal(q.topPerformer, true);
   assert.equal(q.nationalRank, 3);
-  // A hand-set flag with no national rank never counts, and ranks outside 1-5 never count.
-  assert.equal(normalizeRecord({ certificateStatus: "Qualified", score: 92, topPerformer: true }).topPerformer, false);
+  // The tick-box on its own (no rank any more) counts for a Qualified course.
+  const ticked = normalizeRecord({ certificateStatus: "Qualified", score: 92, topPerformer: true });
+  assert.equal(ticked.topPerformer, true);
+  assert.equal(ticked.nationalRank, null);
+  // Unticked / out-of-range legacy ranks never count.
+  assert.equal(normalizeRecord({ certificateStatus: "Qualified", score: 92, topPerformer: false }).topPerformer, false);
   assert.equal(normalizeRecord({ certificateStatus: "Qualified", score: 92, nationalRank: 6 }).topPerformer, false);
-  const w = normalizeRecord({ certificateStatus: "Withheld", nationalRank: 1 });
+  const w = normalizeRecord({ certificateStatus: "Withheld", nationalRank: 1, topPerformer: true });
   assert.equal(w.topPerformer, false);
   assert.equal(w.nationalRank, null);
-  const n = normalizeRecord({ certificateStatus: "Not Qualified", examStatus: "Absent", nationalRank: 2 });
+  const n = normalizeRecord({ certificateStatus: "Not Qualified", examStatus: "Absent", nationalRank: 2, topPerformer: true });
   assert.equal(n.topPerformer, false);
 });
 

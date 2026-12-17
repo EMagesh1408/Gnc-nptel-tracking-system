@@ -24,7 +24,7 @@ const STUDENT_FIELDS = ["registerNumber", "name", "programme", "academicYear", "
 const RECORD_FIELDS = [
   "courseName", "courseId", "courseDuration", "session", "onlinePlatform", "semester", "examDate", "credit",
   "courseStartDate", "courseEndDate", "instructorInstitute", "enrollmentStatus", "assignmentStatus",
-  "examRegistrationStatus", "examFeeStatus", "examStatus", "certificateStatus", "score", "grade", "nationalRank", "remarks",
+  "examRegistrationStatus", "examFeeStatus", "examStatus", "certificateStatus", "score", "grade", "topPerformer", "nationalRank", "remarks",
 ];
 const pick = (source, keys) => {
   const out = {};

@@ -21,7 +21,7 @@ export function CertBadge({ status }) {
 export function TopBadge({ record, compact = false }) {
   if (!record?.topPerformer) return null;
   return (
-    <span title={record.nationalRank ? `NPTEL Top 5 – Rank ${record.nationalRank}` : "NPTEL Top 5"} className="inline-flex items-center gap-1 rounded-full bg-gradient-to-r from-amber-300 to-amber-400 px-2 py-0.5 text-xs font-semibold text-amber-950 shadow-[0_0_10px_rgba(245,185,59,0.65)]">
+    <span title="NPTEL Top 5" className="inline-flex items-center gap-1 rounded-full bg-gradient-to-r from-amber-300 to-amber-400 px-2 py-0.5 text-xs font-semibold text-amber-950 shadow-[0_0_10px_rgba(245,185,59,0.65)]">
       <span aria-hidden="true">★</span>{compact ? <span className="sr-only">NPTEL Top 5</span> : "NPTEL Top 5"}
     </span>
   );

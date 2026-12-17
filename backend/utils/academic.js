@@ -113,12 +113,14 @@ const normalizeRecord = (r) => {
     r.score = null;
     r.grade = "";
   }
-  // Top performer = NPTEL NATIONAL top 5. It is worked out from the national rank (1-5) and is only possible for a
-  // Qualified course. A hand-typed "topPerformer" flag is ignored, so nobody can be starred without a rank.
+  // NPTEL Top 5 is a simple tick-box (topPerformer), only possible for a Qualified course.
+  // The old 1-5 rank is still accepted and preserved when present (records saved before the
+  // tick-box), and a valid rank on its own also counts as Top 5 for those legacy records.
   const rank = Number(r.nationalRank);
   const validRank = r.nationalRank !== null && r.nationalRank !== undefined && r.nationalRank !== "" && Number.isInteger(rank) && rank >= 1 && rank <= 5;
+  const wantsTop5 = r.topPerformer === true || r.topPerformer === "true";
   r.nationalRank = cert === QUALIFIED && validRank ? rank : null;
-  r.topPerformer = r.nationalRank !== null;
+  r.topPerformer = cert === QUALIFIED && (r.nationalRank !== null || wantsTop5);
   // Exam fee <-> exam registration (kept in sync both ways, so old data that only has the
   // boolean still reads correctly: registered => fees were paid).
   r.examFeeStatus = cleanExamFeeStatus(r.examFeeStatus);

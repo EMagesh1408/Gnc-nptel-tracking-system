@@ -253,7 +253,7 @@ function CourseCard({ course, identity, onUploaded, index }) {
         {course.result && course.state === "notReady" && <strong>{course.result}. </strong>}
         {course.text}
       </p>
-      {top && <p className="course-gold">Congratulations! You are in the NPTEL Top 5 for this course{course.nationalRank ? ` (Rank ${course.nationalRank})` : ""}.</p>}
+      {top && <p className="course-gold">Congratulations! You are in the NPTEL Top 5 for this course.</p>}
 
       {course.canUpload && (
         <div className="upload-wrap">

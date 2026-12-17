@@ -72,7 +72,6 @@ function buildTable(students, { showOrg = false, showVerified = false } = {}) {
     { header: "Score", get: (_s, r) => (r && isQualified(r.certificateStatus) && r.score !== null && r.score !== undefined ? r.score : "-"), width: 8 },
     { header: "Grade", get: (_s, r) => (r && isQualified(r.certificateStatus) && (gradeFromScore(r.score) || r.grade) ? gradeFromScore(r.score) || r.grade : "-"), width: 12 },
     { header: "NPTEL Top 5", get: (_s, r) => (r ? yesNo(r.topPerformer === true && isQualified(r.certificateStatus)) : ""), width: 22 },
-    { header: "NPTEL Top 5 Rank", get: (_s, r) => (r && r.topPerformer === true && isQualified(r.certificateStatus) && r.nationalRank ? r.nationalRank : "-"), width: 14 },
     ...(showVerified
       ? [{ header: "Verified", get: (_s, r) => (r ? yesNo(r.verified && r.certificateDocUrl) : ""), width: 10 }]
       : []),

@@ -44,7 +44,7 @@ export const tourSteps = (user, name) => {
     welcome("Staff", first), common.banner, common.stats,
     { target: '[data-tour="actions"]', title: "Add, upload and export", text: "Add a student, upload many students from an Excel file, or export a report." },
     common.filters,
-    { target: '[data-tour="records"]', title: "Student records", text: "Tap a student to open details, add or update NPTEL course results, and set the NPTEL Top 5 rank for students who earn it." },
+    { target: '[data-tour="records"]', title: "Student records", text: "Tap a student to open details, add or update NPTEL course results, and mark students who earn it as NPTEL Top 5." },
     { target: TABS, title: "Move around", text: "On a phone this bar switches between Dashboard and Records and holds Add, Upload and Export." },
     common.profile, common.logout, done,
   ];
