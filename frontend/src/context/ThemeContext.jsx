@@ -33,7 +33,7 @@ export function ThemeProvider({ children }) {
   useEffect(() => {
     document.documentElement.classList.toggle("dark", dark);
     const meta = document.querySelector('meta[name="theme-color"]');
-    if (meta) meta.setAttribute("content", dark ? "#0B1220" : "#ffffff");
+    if (meta) meta.setAttribute("content", dark ? "#0B1220" : "#F2F4FF");
     try { localStorage.setItem(KEY, mode); } catch { /* ignore */ }
   }, [mode, dark]);
 

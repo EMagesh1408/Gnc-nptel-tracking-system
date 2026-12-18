@@ -80,17 +80,23 @@ export default function Login() {
   const passwordRef = useRef(null);
   const columnRef = useRef(null);
 
-  // Paint the area behind/around the page (overscroll at the bottom on phones) the same colour
-  // as this page, so no differently-coloured strip shows along the bottom edge. Restored on leave.
+  // No coloured strip at the page end on phones / installed apps:
+  // 1) paint html/body the page's own background (overscroll area at the bottom), and
+  // 2) point the browser/PWA theme colour (which tints the system bars at the page end) at this
+  //    page's background too, instead of the navy from the manifest. Both restored on leave.
   useEffect(() => {
     const html = document.documentElement;
     const prevHtml = html.style.backgroundColor;
     const prevBody = document.body.style.backgroundColor;
     html.style.backgroundColor = "#F2F4FF";
     document.body.style.backgroundColor = "#F2F4FF";
+    const meta = document.querySelector('meta[name="theme-color"]');
+    const prevMeta = meta?.getAttribute("content");
+    meta?.setAttribute("content", "#F2F4FF");
     return () => {
       html.style.backgroundColor = prevHtml;
       document.body.style.backgroundColor = prevBody;
+      if (meta && prevMeta) meta.setAttribute("content", prevMeta);
     };
   }, []);
 
@@ -134,7 +140,7 @@ export default function Login() {
   // card and footer) always fits on one screen without scrolling -- from a small laptop to a
   // large monitor. The scroll container is only a safety net for extremely short windows.
   return (
-    <div className="modern fixed inset-0 overflow-hidden bg-[#F2F4FF] [overscroll-behavior:none]">
+    <div className="modern fixed inset-0 h-[100dvh] w-full overflow-hidden bg-[#F2F4FF] [overscroll-behavior:none]">
       {/* Static colour washes + rings that echo the round logo */}
       <div className="absolute -top-40 -left-32 w-[34rem] h-[34rem] rounded-full bg-indigo-300/30 blur-3xl" aria-hidden="true" />
       <div className="absolute top-1/3 -right-40 w-[32rem] h-[32rem] rounded-full bg-sky-300/30 blur-3xl" aria-hidden="true" />
