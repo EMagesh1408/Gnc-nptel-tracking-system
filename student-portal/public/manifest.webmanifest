@@ -1,12 +1,12 @@
 {
-  "name": "NPTEL Certificates - Student Portal",
-  "short_name": "NPTEL Portal",
+  "name": "NPTEL Student Portal",
+  "short_name": "Student Portal",
   "description": "Find your NPTEL courses and upload your certificate for department verification.",
   "id": "/",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
-  "background_color": "#06060b",
+  "background_color": "#ffffff",
   "theme_color": "#06060b",
   "icons": [
     { "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },

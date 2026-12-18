@@ -2,7 +2,7 @@
 // data. API calls (/api/) always go to the network; page loads try the network first (so a new
 // deployment is picked up immediately) and fall back to the cached app shell only when offline.
 // Hashed build assets are cache-first because their file names change on every release.
-const CACHE = "nptel-app-v1";
+const CACHE = "nptel-app-v2";
 const PRECACHE = ["/", "/index.html", "/logo.png", "/favicon.png", "/apple-touch-icon.png", "/manifest.webmanifest", "/icons/icon-192.png", "/icons/icon-512.png"];
 
 self.addEventListener("install", (e) => {
