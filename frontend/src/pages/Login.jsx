@@ -88,8 +88,8 @@ export default function Login() {
     const html = document.documentElement;
     const prevHtml = html.style.backgroundColor;
     const prevBody = document.body.style.backgroundColor;
-    html.style.backgroundColor = "#F2F4FF";
-    document.body.style.backgroundColor = "#F2F4FF";
+    html.style.backgroundColor = "#FFFFFF";
+    document.body.style.backgroundColor = "#FFFFFF";
     return () => {
       html.style.backgroundColor = prevHtml;
       document.body.style.backgroundColor = prevBody;
@@ -136,7 +136,7 @@ export default function Login() {
   // card and footer) always fits on one screen without scrolling -- from a small laptop to a
   // large monitor. The scroll container is only a safety net for extremely short windows.
   return (
-    <div className="modern fixed inset-0 h-[100dvh] w-full overflow-hidden bg-[#F2F4FF] [overscroll-behavior:none]">
+    <div className="modern fixed inset-0 h-[100dvh] w-full overflow-hidden bg-white [overscroll-behavior:none]">
       {/* Static colour washes + rings that echo the round logo */}
       <div className="absolute -top-40 -left-32 w-[34rem] h-[34rem] rounded-full bg-indigo-300/30 blur-3xl" aria-hidden="true" />
       <div className="absolute top-1/3 -right-40 w-[32rem] h-[32rem] rounded-full bg-sky-300/30 blur-3xl" aria-hidden="true" />

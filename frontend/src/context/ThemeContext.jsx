@@ -39,7 +39,7 @@ export function ThemeProvider({ children }) {
     // The login page is always light-coloured, so on /login it must use the login background even
     // in dark mode -- otherwise the installed app shows a navy bar at the page end there.
     const onLogin = pathname === "/login";
-    if (meta) meta.setAttribute("content", onLogin ? "#F2F4FF" : dark ? "#0B1220" : "#F2F4FF");
+    if (meta) meta.setAttribute("content", onLogin ? "#FFFFFF" : dark ? "#0B1220" : "#FFFFFF");
     try { localStorage.setItem(KEY, mode); } catch { /* ignore */ }
   }, [mode, dark, pathname]);
 
