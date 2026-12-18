@@ -80,6 +80,20 @@ export default function Login() {
   const passwordRef = useRef(null);
   const columnRef = useRef(null);
 
+  // Paint the area behind/around the page (overscroll at the bottom on phones) the same colour
+  // as this page, so no differently-coloured strip shows along the bottom edge. Restored on leave.
+  useEffect(() => {
+    const html = document.documentElement;
+    const prevHtml = html.style.backgroundColor;
+    const prevBody = document.body.style.backgroundColor;
+    html.style.backgroundColor = "#F2F4FF";
+    document.body.style.backgroundColor = "#F2F4FF";
+    return () => {
+      html.style.backgroundColor = prevHtml;
+      document.body.style.backgroundColor = prevBody;
+    };
+  }, []);
+
   // Why was the person sent back here? (expired session, account disabled, password reset...)
   useEffect(() => {
     wakeServer();
@@ -120,7 +134,7 @@ export default function Login() {
   // card and footer) always fits on one screen without scrolling -- from a small laptop to a
   // large monitor. The scroll container is only a safety net for extremely short windows.
   return (
-    <div className="modern fixed inset-0 overflow-hidden bg-[#F2F4FF]">
+    <div className="modern fixed inset-0 overflow-hidden bg-[#F2F4FF] [overscroll-behavior:none]">
       {/* Static colour washes + rings that echo the round logo */}
       <div className="absolute -top-40 -left-32 w-[34rem] h-[34rem] rounded-full bg-indigo-300/30 blur-3xl" aria-hidden="true" />
       <div className="absolute top-1/3 -right-40 w-[32rem] h-[32rem] rounded-full bg-sky-300/30 blur-3xl" aria-hidden="true" />
@@ -156,9 +170,6 @@ export default function Login() {
             <p className="mt-0.5 text-[10px] font-semibold uppercase tracking-[0.22em] text-indigo-500 text-center">Autonomous &middot; Chennai</p>
 
             {/* ---------- Sign-in card ---------- */}
-            {/* The wrapper lets the travelling light sit NEXT TO the frosted card instead of inside it: an animation
-                inside a backdrop-blur element forces the blur to be recomputed on every frame, which is what made the
-                card flicker. Same look, same position -- see .beam-* in index.css. */}
             <div className="relative mt-[clamp(0.5rem,2vh,1.1rem)] w-full">
             <main className="relative w-full rounded-3xl bg-white/85 backdrop-blur-xl border border-white shadow-2xl shadow-indigo-900/10 p-[clamp(1rem,3vh,1.75rem)]">
               <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
@@ -252,12 +263,13 @@ export default function Login() {
                 Need an account or forgot your password? Contact your administrator.
               </p>
             </main>
-            {/* Light line that travels around the card border (pure CSS) */}
-            <span className="beam-glow" aria-hidden="true"><span className="beam-ring"><span className="beam-light" /></span></span>
             </div>
 
             <p className="mt-[clamp(0.4rem,1.6vh,1rem)] text-[11px] text-slate-400 text-center">
               &copy; {new Date().getFullYear()} Guru Nanak College (Autonomous), Chennai
+            </p>
+            <p className="mt-1 text-[10px] leading-tight tracking-wide text-slate-400/80 text-center">
+              All Rights Reserved by E Magesh Kumar &middot; BSc CS 2024&ndash;27
             </p>
           </div>
         </div>

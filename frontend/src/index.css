@@ -194,64 +194,6 @@ h1, h2, h3, .font-serif {
 .login-scroll { scrollbar-width: none; -ms-overflow-style: none; }
 .login-scroll::-webkit-scrollbar { display: none; }
 
-/* ---- Login card: a single light line travelling around the border ----
-   .beam-ring is a 2px frame (the card's border area only -- the mask cuts out everything inside),
-   .beam-light slides along the rounded-rectangle path of the card, and .beam-glow adds the soft
-   halo. The card itself, its white background and the form are not touched. */
-.beam-glow {
-  position: absolute;
-  inset: 0; /* the wrapper around the card is exactly the card's border box */
-  border-radius: calc(1.5rem + 1px); /* rounded-3xl + border */
-  pointer-events: none;
-  z-index: 1;
-  will-change: transform; /* own compositor layer: the animation repaints only itself, never the frosted card */
-  filter: drop-shadow(0 0 2px rgba(79, 70, 229, 0.95)) drop-shadow(0 0 8px rgba(56, 189, 248, 0.7));
-}
-.beam-ring {
-  position: absolute;
-  inset: 0;
-  border-radius: inherit;
-  padding: 2px; /* thickness of the line */
-  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
-  -webkit-mask-composite: xor;
-  mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
-  mask-composite: exclude;
-}
-.beam-light {
-  position: absolute;
-  top: 0;
-  left: 0;
-  width: 150px; /* length of the line */
-  height: 24px;
-  background: linear-gradient(90deg, transparent 0%, rgba(99, 102, 241, 0.55) 45%, #6366f1 72%, #22d3ee 100%);
-  offset-path: inset(0 round calc(1.5rem + 1px));
-  offset-anchor: 100% 50%; /* the bright head leads, the tail trails behind */
-  offset-rotate: auto;
-  offset-distance: 0%;
-  animation: beamTravel 6s linear infinite;
-}
-@keyframes beamTravel { to { offset-distance: 100%; } }
-
-/* Browsers without offset-path on shapes: spin a conic gradient behind the same 2px frame. */
-@supports not (offset-path: inset(0 round 1px)) {
-  .beam-light {
-    offset-path: none;
-    top: 50%;
-    left: 50%;
-    width: 220%;
-    height: auto;
-    aspect-ratio: 1 / 1;
-    background: conic-gradient(from 0deg, transparent 0 80%, rgba(99, 102, 241, 0.6) 90%, #22d3ee 100%);
-    transform: translate(-50%, -50%) rotate(0deg);
-    animation: beamSpin 6s linear infinite;
-  }
-}
-@keyframes beamSpin { to { transform: translate(-50%, -50%) rotate(360deg); } }
-@media (prefers-reduced-motion: reduce) {
-  .beam-glow { display: none; }
-}
-
-
 /* =====================================================================
    RESPONSIVE: phone (<640px), tablet (640-1023px), laptop/desktop (>=1024px)
    ===================================================================== */
