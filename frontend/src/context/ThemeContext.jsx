@@ -1,4 +1,5 @@
 import React, { createContext, useCallback, useContext, useEffect, useState } from "react";
+import { useLocation } from "react-router-dom";
 
 const ThemeContext = createContext({ theme: "light", mode: "light", dark: false, toggle: () => {}, setMode: () => {} });
 const KEY = "nptel_theme";
@@ -19,6 +20,7 @@ const deviceIsDark = () => typeof window !== "undefined" && !!window.matchMedia?
 export function ThemeProvider({ children }) {
   const [mode, setModeState] = useState(readMode);
   const [device, setDevice] = useState(deviceIsDark);
+  const { pathname } = useLocation();
 
   useEffect(() => {
     const m = window.matchMedia?.("(prefers-color-scheme: dark)");
@@ -33,9 +35,13 @@ export function ThemeProvider({ children }) {
   useEffect(() => {
     document.documentElement.classList.toggle("dark", dark);
     const meta = document.querySelector('meta[name="theme-color"]');
-    if (meta) meta.setAttribute("content", dark ? "#0B1220" : "#F2F4FF");
+    // This meta tints the browser / installed-app system bars (top and bottom) with theme_color.
+    // The login page is always light-coloured, so on /login it must use the login background even
+    // in dark mode -- otherwise the installed app shows a navy bar at the page end there.
+    const onLogin = pathname === "/login";
+    if (meta) meta.setAttribute("content", onLogin ? "#F2F4FF" : dark ? "#0B1220" : "#F2F4FF");
     try { localStorage.setItem(KEY, mode); } catch { /* ignore */ }
-  }, [mode, dark]);
+  }, [mode, dark, pathname]);
 
   const setMode = useCallback((m) => setModeState(MODES.includes(m) ? m : "light"), []);
   // The quick sun / moon button flips to the opposite of what is showing now.

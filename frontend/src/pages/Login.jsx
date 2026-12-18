@@ -80,23 +80,19 @@ export default function Login() {
   const passwordRef = useRef(null);
   const columnRef = useRef(null);
 
-  // No coloured strip at the page end on phones / installed apps:
-  // 1) paint html/body the page's own background (overscroll area at the bottom), and
-  // 2) point the browser/PWA theme colour (which tints the system bars at the page end) at this
-  //    page's background too, instead of the navy from the manifest. Both restored on leave.
+  // No coloured strip at the page end on phones / installed apps: paint html/body the page's own
+  // background while here (the overscroll area at the bottom), restored on leave. The theme-colour
+  // meta that tints the installed app's system bars is owned by ThemeContext, which keeps it on
+  // this page's background for /login even in dark mode.
   useEffect(() => {
     const html = document.documentElement;
     const prevHtml = html.style.backgroundColor;
     const prevBody = document.body.style.backgroundColor;
     html.style.backgroundColor = "#F2F4FF";
     document.body.style.backgroundColor = "#F2F4FF";
-    const meta = document.querySelector('meta[name="theme-color"]');
-    const prevMeta = meta?.getAttribute("content");
-    meta?.setAttribute("content", "#F2F4FF");
     return () => {
       html.style.backgroundColor = prevHtml;
       document.body.style.backgroundColor = prevBody;
-      if (meta && prevMeta) meta.setAttribute("content", prevMeta);
     };
   }, []);
 
