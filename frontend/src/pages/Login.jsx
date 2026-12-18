@@ -170,6 +170,9 @@ export default function Login() {
             <p className="mt-0.5 text-[10px] font-semibold uppercase tracking-[0.22em] text-indigo-500 text-center">Autonomous &middot; Chennai</p>
 
             {/* ---------- Sign-in card ---------- */}
+            {/* The wrapper lets the travelling light sit NEXT TO the frosted card instead of inside it: an animation
+                inside a backdrop-blur element forces the blur to be recomputed on every frame, which is what made the
+                card flicker. Same look, same position -- see .beam-* in index.css. */}
             <div className="relative mt-[clamp(0.5rem,2vh,1.1rem)] w-full">
             <main className="relative w-full rounded-3xl bg-white/85 backdrop-blur-xl border border-white shadow-2xl shadow-indigo-900/10 p-[clamp(1rem,3vh,1.75rem)]">
               <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
@@ -263,6 +266,8 @@ export default function Login() {
                 Need an account or forgot your password? Contact your administrator.
               </p>
             </main>
+            {/* Light line that travels around the card border (pure CSS) */}
+            <span className="beam-glow" aria-hidden="true"><span className="beam-ring"><span className="beam-light" /></span></span>
             </div>
 
             <p className="mt-[clamp(0.4rem,1.6vh,1rem)] text-[11px] text-slate-400 text-center">
