@@ -21,7 +21,7 @@ services:
         generateValue: true
       - key: JWT_EXPIRES_IN
         value: 8h
-      - key: CLIENT_ORIGIN      # your Vercel address, e.g. https://nptel-tracking.vercel.app (no trailing slash)
+      - key: CLIENT_ORIGIN      # your Vercel address(es), e.g. https://gnc-nptel-tracking-system.vercel.app,https://gnc-nptel-student-portal.vercel.app (no trailing slash)
         sync: false
       - key: TRUST_PROXY        # Render is a proxy: lets the login limits see each visitor's real address
         value: "1"

@@ -1,5 +1,5 @@
 // Creates the tables in your Supabase database and makes sure the administrator login exists.
-// Run with:  npm run seed   (or  npm run db:setup)
+// Run with:  npm run seed
 //
 // The admin username/password come from backend/.env (ADMIN_USERNAME / ADMIN_PASSWORD). If no
 // password is set, a random one is generated and printed ONCE below. Nothing else is created:

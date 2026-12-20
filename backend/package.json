@@ -1,6 +1,6 @@
 {
   "name": "nptel-backend",
-  "version": "3.0.0",
+  "version": "4.0.0",
   "description": "NPTEL Tracking & Management System - Backend API (Supabase / PostgreSQL)",
   "main": "server.js",
   "type": "commonjs",
@@ -10,9 +10,7 @@
     "seed": "node seed/seed.js",
     "reset-admin": "node seed/resetAdmin.js",
     "rename-admin": "node seed/renameAdmin.js",
-    "test": "node --test --test-concurrency=1",
-    "import-from-mongo": "node seed/importFromMongo.js",
-    "db:setup": "node seed/seed.js"
+    "test": "node --test --test-concurrency=1"
   },
   "dependencies": {
     "bcryptjs": "^2.4.3",

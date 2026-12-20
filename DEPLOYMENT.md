@@ -1,7 +1,13 @@
 # Deploying the NPTEL Tracking & Management System
 
 Backend (Node / Express) on **Render**, frontend (React / Vite) on **Vercel**, data in **Supabase** (PostgreSQL), code on **GitHub**:
-`https://github.com/EMagesh1408/Nptel-Tracking-And-Management-system`
+`https://github.com/EMagesh1408`
+
+Live sites: main portal `https://gnc-nptel-tracking-system.vercel.app/` and student portal
+`https://gnc-nptel-student-portal.vercel.app/`. Both are installable PWAs (service worker + manifest in each
+`public/` folder) with a first-visit guided tour (main site: `GuidedTour.jsx`/`dashboardTour.js`, replayable from
+the profile menu; student portal: `src/Tour.jsx`, replayable from the header **Tour** button). There are no
+`controllers/` or `models/` folders: route handlers in `backend/routes/*.js` call `backend/db/*.js`.
 
 ```
 Browser  ->  Vercel (frontend)  ->  Render (API)  ->  Supabase (PostgreSQL)
@@ -26,9 +32,6 @@ Order matters: **database -> Render -> Vercel -> tell Render the Vercel address*
    the database password secret and never put it in Vercel.
 4. Free plan: a project with no activity for a week is paused. Open the dashboard and click **Restore**.
 
-**Moving old MongoDB data?** On your computer, in `backend/.env` set `MONGO_URI` (the old address) and `DATABASE_URL` (Supabase), then in the
-`backend` folder run `npm install --no-save mongodb` and `npm run import-from-mongo` once.
-
 ## 2. Render (backend)
 **Option A, Blueprint (easiest).** Render dashboard -> **New -> Blueprint** -> choose the repository. It reads `render.yaml`,
 creates the service `nptel-backend` and asks for the values below.
@@ -50,7 +53,7 @@ Environment variables (Environment tab):
 | `DATABASE_URL` | the Supabase **Session pooler** connection string from step 1, with your database password in it |
 | `JWT_SECRET` | 32+ random characters (Blueprint generates it). Make one with `node -e "console.log(require('crypto').randomBytes(48).toString('hex'))"` |
 | `JWT_EXPIRES_IN` | `8h` |
-| `CLIENT_ORIGIN` | your Vercel address, e.g. `https://nptel-tracking.vercel.app` (**no trailing slash, never `*`**). Put it in after step 3. |
+| `CLIENT_ORIGIN` | your Vercel address(es), e.g. `https://gnc-nptel-tracking-system.vercel.app,https://gnc-nptel-student-portal.vercel.app` (**no trailing slash, never `*`**). Put it in after step 3. |
 | `TRUST_PROXY` | `1` |
 | `ADMIN_USERNAME` | your own admin login name (not case-sensitive) |
 | `ADMIN_PASSWORD` | 10+ characters, letters and numbers. Used when the admin account is first created. |
@@ -65,9 +68,19 @@ Copy the service address; you need it next.
 3. **Environment Variables:** `VITE_API_URL` = `https://YOUR-SERVICE.onrender.com/api` (with or without `/api` both work).
 4. **Deploy**. `vercel.json` makes addresses such as `/hod`, `/staff` or `/admin` work when typed directly or refreshed. A second safety net (`public/404.html`) opens the right page even if Vercel ignores `vercel.json`.
 
+## 3b. Vercel (student portal)
+Repeat step 3 with **Root Directory:** `student-portal`, and the same `VITE_API_URL`. The live student portal is
+`https://gnc-nptel-student-portal.vercel.app/`.
+
 ## 4. Connect them
-Go back to Render -> your service -> Environment -> set **`CLIENT_ORIGIN`** to the exact Vercel address -> Save (it redeploys).
-If you use a custom domain too, put both addresses separated by a comma.
+Go back to Render -> your service -> Environment -> set **`CLIENT_ORIGIN`** to the exact Vercel addresses
+(main portal and student portal, comma-separated) -> Save (it redeploys).
+If you use a custom domain too, put it in the same comma-separated list.
+
+## Tests
+The backend has **50 automated tests** (`cd backend && npm test`): 25 logic + 8 student-portal logic tests run
+anywhere, and 17 end-to-end API tests that are skipped unless `TEST_DATABASE_URL` points at a local PostgreSQL
+(they erase that database, so localhost only). Without a database: 33 pass, 17 skipped, 0 fail.
 
 ## 5. Check that everything works
 - [ ] Open the Vercel address -> the login page shows with no red errors.

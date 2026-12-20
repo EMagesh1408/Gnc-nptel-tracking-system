@@ -39,7 +39,6 @@ Notes
   the project's public "anon" key. Only this backend (which knows the database password) can. Do not add policies for `anon`.
 - **Free plan:** a project with no activity for a week is paused. Open the Supabase dashboard and click **Restore**.
 - **Login** stays inside this application (usernames and passwords in the `users` table, passwords hashed). Supabase Auth is not used.
-- **Moving old data:** if you used the MongoDB version before, run `npm run import-from-mongo` once (see section "Move your old MongoDB data").
 
 ---
 
@@ -54,6 +53,12 @@ This matches your project document exactly: same three roles (Staff / HOD / Admi
 same 6-step NPTEL status flow, same list of Schools, Departments and Programmes, and
 the same technology stack (React + Tailwind, Node.js + Express, Supabase / PostgreSQL, JWT auth,
 Recharts for analytics).
+
+**Live sites and source:**
+
+- Main portal (admin / HOD / staff): https://gnc-nptel-tracking-system.vercel.app/
+- Student portal: https://gnc-nptel-student-portal.vercel.app/
+- GitHub: https://github.com/EMagesh1408
 
 ---
 
@@ -83,6 +88,21 @@ nptel-tracking-system/
     ├── src/pages/AdminDashboard.jsx   full hierarchy view, analytics, CSV export
     └── src/components/...             table, filters, status badge, modals, charts
 ```
+
+**Backend structure:** there are no `controllers/` or `models/` folders. Route handlers live in
+`backend/routes/*.js` (auth, students, analytics, users, sessions, courses, hierarchy, portal, audit)
+and call the data layer in `backend/db/*.js` (one small file per table, plus `schema.sql`).
+
+**Installable apps (PWA) and guided tours:**
+
+- Both websites are installable PWAs: each has a `public/manifest.webmanifest` and a service worker
+  (`public/sw.js`, registered in production builds only from `src/main.jsx`). The service worker precaches
+  the app shell and falls back to it offline; API (`/api/`) responses are never cached.
+- Main website: a first-visit guided tour per role (`src/components/GuidedTour.jsx`, steps in
+  `src/components/dashboardTour.js`) appears once per user/browser and can be replayed any time via
+  profile menu -> **Take a tour**.
+- Student portal: a first-visit guided tour (`student-portal/src/Tour.jsx`) appears once per browser and
+  can be replayed from the **Tour** button in the header.
 
 ## 2. How the roles work (as per your document)
 
@@ -176,7 +196,8 @@ Then fill in these values (the server **refuses to start** if they are missing o
 - `JWT_SECRET` — a random string of 32+ characters. Generate one with
   `node -e "console.log(require('crypto').randomBytes(48).toString('hex'))"`
 - `CLIENT_ORIGIN` — the exact address of the website, e.g. `http://localhost:5173` while developing,
-  or `https://nptel.yourcollege.edu` when deployed. Only this site may call the API.
+  or `https://gnc-nptel-tracking-system.vercel.app` when deployed (add `https://gnc-nptel-student-portal.vercel.app`
+  too, comma-separated, for the student portal). Only these sites may call the API.
 - `ADMIN_USERNAME` / `ADMIN_PASSWORD` — the admin login (see section 6).
 
 **Create the admin login** (the server also does this automatically on first start):
@@ -285,16 +306,6 @@ dropdowns everywhere in the app update automatically.
   `CLIENT_ORIGIN` (backend `.env`) to your Vercel frontend URL, so CORS works.
 
 ---
-
-## Move your old MongoDB data (only if you used the MongoDB version)
-
-1. Put the old address in `backend/.env` as `MONGO_URI=...` next to the new `DATABASE_URL=...`.
-2. In the `backend` folder run once: `npm install --no-save mongodb`
-3. Run `npm run import-from-mongo`.
-
-It copies accounts (with their passwords), students, course records, sessions, programmes, the course catalogue, certificate files and
-the activity log. Nothing is changed in MongoDB, and you can run it again safely (rows already copied are skipped). The summary lists
-anything that could not be copied and why. Afterwards you can delete `MONGO_URI` from `.env`.
 
 ## 10. Troubleshooting
 
@@ -441,7 +452,7 @@ deleting) now show as a small toast in the corner instead of a blocking browser
 - `backend/middleware/upload.js` -- Multer config (file type + 10-100 KB size validation)
 - `backend/utils/scopedFilter.js` -- the department-scoping logic, now shared
   identically between the student list and analytics endpoints
-- New Student model fields: `courseStartDate`, `courseEndDate`,
+- New student record fields: `courseStartDate`, `courseEndDate`,
   `certificateFileName`, `certificateReceivedDate`
 - `GET /api/students/:id/records/:recordId/certificate` -- login-protected certificate download
   (there is no public `/uploads` route any more)
@@ -500,7 +511,7 @@ row (or "View") still opens the full side panel with every detail.
 ### New: certificate verification
 A certificate being **uploaded** and a certificate being **verified** are now two
 separate steps -- e.g. Staff uploads it, then Staff/HOD/Admin can mark it verified
-after review. New Student model fields: `verified`, `verifiedAt`. New backend route:
+after review. New student record fields: `verified`, `verifiedAt`. New backend route:
 `PUT /api/students/:id/records/:recordId/verify`. Re-uploading/replacing a
 certificate resets it to unverified, since whoever reviews it should be looking at
 the actual new file.
@@ -518,7 +529,7 @@ Dashboard/Records tabs) -- all built from the exact same navy / brass / teal / b
 layout/branding changes beyond what's described above.
 
 ### Files touched
-Backend: `models/Student.js`, `routes/studentRoutes.js`, `routes/analyticsRoutes.js`.
+Backend: `db/students.js`, `db/records.js`, `routes/studentRoutes.js`, `routes/analyticsRoutes.js`.
 Frontend: `pages/HODDashboard.jsx` (rewritten), `pages/StaffDashboard.jsx`,
 `pages/AdminDashboard.jsx`, `components/Filters.jsx`, `components/StatCard.jsx`,
 `components/StudentDetailPanel.jsx`, `components/Layout.jsx`, `index.css`, plus new
@@ -653,7 +664,7 @@ See **DEPLOYMENT.md** for the step-by-step guide: Supabase -> Render (backend, `
 - **Certificates follow qualification.** If a course stops being Qualified, its certificate file and verification
   are removed automatically.
 - **Activity log.** Student, course, certificate and account changes are recorded (Admin -> Activity).
-- **Tests.** `cd backend && npm test` runs the logic tests (no database needed).
+- **Tests.** `cd backend && npm test` runs **50 automated tests** in total (25 logic, 8 student-portal logic, 17 end-to-end API). Without a local database, 33 pass and the 17 end-to-end tests are skipped (set `TEST_DATABASE_URL` to a local PostgreSQL to run them); 0 fail.
 - **Faster loading.** The frontend is split into small files; the dashboards and the PDF / Excel / chart libraries
   load only when needed.
 
@@ -687,7 +698,7 @@ How it is protected:
 ### 3. Deploying the portal
 1. In Vercel, **Add New Project**, choose this repository, and set the **Root Directory** to `student-portal`.
 2. Environment variable: `VITE_API_URL` = your Render backend address (as for the main site).
-3. In Render, add the portal's address to **`CLIENT_ORIGIN`**, separated by a comma from the main site, for example `https://nptel.college.edu,https://students-nptel.college.edu`, then redeploy the backend.
+3. In Render, add the portal's address to **`CLIENT_ORIGIN`**, separated by a comma from the main site, for example `https://gnc-nptel-tracking-system.vercel.app,https://gnc-nptel-student-portal.vercel.app`, then redeploy the backend.
 4. Share the portal link with students.
 
 To run it on your computer: `cd student-portal && npm install && npm run dev` (port 5174; the backend must allow `http://localhost:5174` in `CLIENT_ORIGIN`).
@@ -702,3 +713,21 @@ Admin adds the Sessions and Courses, staff add students and courses, results are
 - **Certificate status** options: Not Qualified, Qualified, **Withheld**, **Exam Passed - Assignment Failed**. Withheld and Exam Passed - Assignment Failed fix the exam status to Attended; only Qualified has a score, grade and certificate upload.
 - **Student portal** redesigned: step guide, clearer course cards with status colours, drag-and-drop upload with progress, specific messages for Withheld / Absent / Assignment-failed courses.
 - Course list search box (Setup -> Courses) no longer overlaps its icon.
+
+
+## Cleanup (v4.0)
+
+- Removed the dead legacy-database import code (its seed script, utility module and test file) and its npm
+  script. The app's only database is Supabase / PostgreSQL.
+- Removed duplicate npm scripts (the second alias of `seed` in `backend/package.json`; root `dev`, which
+  duplicated `start` — nothing referenced the root one). All four `package.json` files (root, backend, frontend, student-portal)
+  are now version **4.0.0**.
+- Added `backend/.env.example` (variable names and placeholders only, no real values) — `npm run setup`
+  and the `cp .env.example .env` step in section 4 need it.
+- Documentation corrected to match the code: **50 automated tests** (33 run and pass without a database,
+  17 end-to-end tests skipped unless `TEST_DATABASE_URL` points at a local PostgreSQL); note that there are
+  no `controllers/` or `models/` folders (handlers in `backend/routes/*.js` calling `backend/db/*.js`);
+  PWA service workers/manifests and the first-visit guided tours are documented above; live links are the
+  main portal https://gnc-nptel-tracking-system.vercel.app/ , the student portal
+  https://gnc-nptel-student-portal.vercel.app/ and GitHub https://github.com/EMagesh1408 .
+- No API routes, auth logic, `_id` mapping, `users.email` column/index, or `schema.sql` tables were changed.
