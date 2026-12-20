@@ -102,7 +102,7 @@ export default function Tabs({ tabs = [], active, onChange, mobileItems, desktop
         </div>
       )}
 
-      <nav aria-label="Main navigation" data-tour="dock" className={`dock sm:hidden fixed ${dense ? "inset-x-2" : "inset-x-3"} z-40 bottom-[calc(0.6rem+env(safe-area-inset-bottom))] rounded-[1.6rem] bg-white/90 backdrop-blur-xl border border-slate-200/80 shadow-[0_10px_34px_-6px_rgba(15,23,42,0.28)]`}>
+      <nav aria-label="Main navigation" data-tour="dock" className={`dock sm:hidden fixed ${dense ? "inset-x-2" : "inset-x-3"} z-40 bottom-[calc(0.6rem+env(safe-area-inset-bottom))] rounded-[1.6rem]`}>
         <div className="relative grid" style={{ gridTemplateColumns: `repeat(${items.length}, minmax(0, 1fr))` }}>
           {activeIndex >= 0 && (
             <span
