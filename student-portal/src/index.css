@@ -1054,10 +1054,13 @@
   .student-name {
     margin: 3px 0 0;
     font-size: clamp(28px, 3.6vw, 40px);
-    line-height: 1.02;
+    line-height: 1.08;
     letter-spacing: -0.045em;
     font-weight: 680;
     color: #fff;
+    overflow-wrap: break-word;
+    hyphens: auto;
+    text-shadow: 0 0 16px rgba(129, 140, 248, 0.55), 0 0 44px rgba(192, 132, 252, 0.35), 0 2px 12px rgba(0, 0, 0, 0.4);
   }
   .student-meta {
     margin: 6px 0 0;
@@ -2006,17 +2009,27 @@
   .student-row {
     position: relative;
     align-items: flex-start;
-    gap: 13px;
+    gap: 12px;
+  }
+  .avatar-ring {
+    width: 56px;
+    height: 56px;
+  }
+  .avatar {
+    font-size: 17px;
   }
   .student-copy {
-    padding-right: 74px;
+    padding-right: 72px;
   }
   .student-name {
-    font-size: clamp(26px, 7.6vw, 34px);
+    font-size: clamp(23px, 6.4vw, 31px);
+    line-height: 1.12;
+    overflow-wrap: break-word;
   }
   .student-meta {
     font-size: 12px;
     white-space: normal;
+    overflow-wrap: break-word;
   }
   .ghost-btn {
     position: absolute;
@@ -2213,7 +2226,7 @@
     font-size: 11px;
   }
   .student-copy {
-    padding-right: 66px;
+    padding-right: 70px;
   }
   .step-copy strong {
     font-size: 11px;
