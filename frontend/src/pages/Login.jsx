@@ -159,15 +159,13 @@ export default function Login() {
             {/* ---------- College identity + intro ---------- */}
             <div className="flex flex-col items-center md:items-start text-center md:text-left">
               <div className="flex items-center gap-3.5">
-                <div className="rounded-full p-1 bg-white shadow-xl shadow-indigo-900/25 ring-1 ring-indigo-100 shrink-0">
-                  <img
-                    src="/logo.png"
-                    alt="Guru Nanak College (Autonomous), Chennai - 600 042 logo"
-                    width="96"
-                    height="96"
-                    className="rounded-full object-cover block h-[clamp(56px,9vh,84px)] w-[clamp(56px,9vh,84px)]"
-                  />
-                </div>
+                <img
+                  src="/logo.png"
+                  alt="Guru Nanak College (Autonomous), Chennai - 600 042 logo"
+                  width="96"
+                  height="96"
+                  className="block h-[clamp(56px,9vh,84px)] w-[clamp(56px,9vh,84px)] rounded-[1.35rem] object-contain"
+                />
                 <div>
                   <h2 className="leading-tight font-bold text-[#1B2260] text-[length:clamp(1.3rem,3.8vh,1.75rem)]" style={SERIF}>
                     Guru Nanak College

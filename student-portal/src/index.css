@@ -194,17 +194,17 @@
     width: 44px;
     height: 44px;
     flex-shrink: 0;
-    border-radius: 15px;
+    border-radius: 13px;
     display: grid;
     place-items: center;
-    background: linear-gradient(145deg, #ffffff, #dedcff);
-    box-shadow: 0 10px 26px -10px rgba(255, 255, 255, 0.5), inset 0 1px 0 #fff;
+    background: transparent;
+    box-shadow: none;
   }
   .brand-mark img {
-    width: 32px;
-    height: 32px;
+    width: 44px;
+    height: 44px;
     object-fit: contain;
-    border-radius: 9px;
+    border-radius: 12px;
   }
   .brand-copy {
     display: flex;
@@ -1900,11 +1900,12 @@
   .brand-mark {
     width: 38px;
     height: 38px;
-    border-radius: 12px;
+    border-radius: 11px;
   }
   .brand-mark img {
-    width: 27px;
-    height: 27px;
+    width: 38px;
+    height: 38px;
+    border-radius: 10px;
   }
   .announcement {
     margin-top: 12px;

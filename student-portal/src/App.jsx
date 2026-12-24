@@ -444,7 +444,7 @@ function Header({ appInfo, onTour }) {
   return (
     <header className="site-header">
       <div className="brand">
-        <span className="brand-mark"><img src="/favicon.png" alt="" width="34" height="34" /></span>
+        <span className="brand-mark"><img src="/logo.png" alt="" width="40" height="40" /></span>
         <span className="brand-copy">
           <strong>{appInfo.appName}</strong>
           <small>{appInfo.collegeName}</small>
