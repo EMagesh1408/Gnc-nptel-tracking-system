@@ -217,8 +217,8 @@ export default function Layout({ children }) {
           <div className="max-w-7xl mx-auto px-3 sm:px-6 pt-2 sm:pt-3">
             <div className={`island pointer-events-auto ${scrolled ? "island-up" : ""}`}>
               <div className="flex items-center gap-2.5 sm:gap-3 min-w-0 shrink-0 min-[1360px]:w-[16.5rem]">
-                <span className="brand-mark shrink-0 w-9 h-9 sm:w-10 sm:h-10 rounded-xl flex items-center justify-center overflow-hidden">
-                  <img src="/logo.png" alt="" className="w-full h-full object-contain rounded-xl" onError={(e) => { e.currentTarget.style.display = "none"; }} />
+                <span className="brand-mark shrink-0 w-9 h-9 sm:w-10 sm:h-10 rounded-full flex items-center justify-center overflow-hidden">
+                  <img src="/logo.png" alt="" className="w-full h-full object-cover" onError={(e) => { e.currentTarget.style.display = "none"; }} />
                 </span>
                 <div className="min-w-0 leading-tight">
                   <h1 className="text-[15px] sm:text-base font-bold tracking-tight truncate">

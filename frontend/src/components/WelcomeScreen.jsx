@@ -38,8 +38,8 @@ export default function WelcomeScreen({ user, ms = 3000, onDone }) {
             <circle cx="64" cy="64" r="60" fill="none" stroke="rgba(255,255,255,0.16)" strokeWidth="4" />
             <circle className="ws-ring" cx="64" cy="64" r="60" fill="none" stroke="#FBBF24" strokeWidth="4" strokeLinecap="round" pathLength="100" />
           </svg>
-          <div className="absolute inset-3 rounded-3xl p-0.5 ws-seal">
-            <img src="/logo.png" alt="" className="w-full h-full rounded-3xl object-contain" onError={(e) => { e.currentTarget.style.display = "none"; }} />
+          <div className="absolute inset-3 rounded-full bg-white p-1 shadow-2xl ws-seal">
+            <img src="/logo.png" alt="" className="w-full h-full rounded-full object-cover" onError={(e) => { e.currentTarget.style.display = "none"; }} />
           </div>
         </div>
 

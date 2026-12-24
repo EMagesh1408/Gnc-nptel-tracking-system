@@ -554,7 +554,7 @@ html:not(.dark) .app-shell.bg-slate-50 {
     #f5f7fd;
 }
 
-.brand-mark { background: transparent; border: 0; box-shadow: none; }
+.brand-mark { background: #fff; border: 1px solid #e2e8f0; box-shadow: 0 0 0 3px rgba(245, 185, 59, 0.22), 0 4px 10px -4px rgba(15, 23, 42, 0.2); }
 
 /* --- floating navigation bar ("island"): sits inside the page margins with a soft gold glow underneath --- */
 .island {
@@ -631,7 +631,7 @@ html:not(.dark) .app-shell.bg-slate-50 {
 }
 
 /* --- dark mode --- */
-html.dark .brand-mark { background: transparent; border-color: transparent; }
+html.dark .brand-mark { background: #e2e8f0; border-color: #334155; }
 html.dark .island { background: rgba(16, 26, 48, 0.8); border-color: #26324d; box-shadow: 0 14px 34px -16px rgba(0, 0, 0, 0.75), 0 1px 0 rgba(255, 255, 255, 0.04) inset; }
 html.dark .island.island-up { background: rgba(16, 26, 48, 0.94); }
 html.dark .hnav {
