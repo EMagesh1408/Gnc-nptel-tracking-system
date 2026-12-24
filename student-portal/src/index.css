@@ -1057,10 +1057,15 @@
     line-height: 1.08;
     letter-spacing: -0.045em;
     font-weight: 680;
-    color: #fff;
+    background: linear-gradient(90deg, #ffffff 0%, #7dd3fc 22%, #c084fc 44%, #f9a8d4 66%, #ffffff 100%);
+    background-size: 300%;
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    -webkit-text-fill-color: transparent;
+    animation: nameShimmer 4s linear infinite;
     overflow-wrap: break-word;
     hyphens: auto;
-    text-shadow: 0 0 16px rgba(129, 140, 248, 0.55), 0 0 44px rgba(192, 132, 252, 0.35), 0 2px 12px rgba(0, 0, 0, 0.4);
   }
   .student-meta {
     margin: 6px 0 0;
@@ -1810,6 +1815,10 @@
   @keyframes breathe {
     0%, 100% { transform: scale(1); opacity: 0.8; }
     50% { transform: scale(1.06); opacity: 1; }
+  }
+  @keyframes nameShimmer {
+    from { background-position: 0% 50%; }
+    to { background-position: 150% 50%; }
   }
 }
 
