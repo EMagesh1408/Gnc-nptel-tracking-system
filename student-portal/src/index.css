@@ -1059,13 +1059,13 @@
     font-weight: 680;
     overflow-wrap: break-word;
     hyphens: auto;
-    background-image: linear-gradient(90deg, #ffffff, #cffafe, #ffffff, #e9d5ff, #ffffff, #ffffff);
+    background-image: linear-gradient(90deg, #ffffff 0%, #bae6fd 18%, #ffffff 32%, #e9d5ff 50%, #ffffff 64%);
     background-size: 300% 100%;
     -webkit-background-clip: text;
     background-clip: text;
     -webkit-text-fill-color: transparent;
     color: transparent;
-    animation: nameGradient 5s linear infinite;
+    animation: nameGradient 4s linear infinite;
   }
   .student-meta {
     margin: 6px 0 0;
