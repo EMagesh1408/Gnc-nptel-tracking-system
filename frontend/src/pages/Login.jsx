@@ -3,7 +3,7 @@ import { useNavigate } from "react-router-dom";
 import WelcomeScreen from "../components/WelcomeScreen";
 import { wakeServer } from "../api";
 import { useAuth } from "../context/AuthContext";
-import { UserIcon, LockIcon, EyeIcon, EyeOffIcon, AlertIcon, CheckIcon, ShieldIcon, SparkIcon } from "../components/Icons";
+import { UserIcon, LockIcon, EyeIcon, EyeOffIcon, AlertIcon } from "../components/Icons";
 
 const REMEMBER_KEY = "nptel_remembered_username";
 const SERIF = { fontFamily: 'Georgia, "Times New Roman", serif' };
@@ -148,59 +148,34 @@ export default function Login() {
       {/* The entrance animation lives on the scroll container itself (not on the content inside it), so the
           10px rise can never count as scrollable overflow -- that used to flash a scrollbar on every load. */}
       <div className="login-scroll relative z-10 h-full overflow-y-auto animate-fade-in-up">
-        <div className="min-h-full flex items-center justify-center px-4 py-5 sm:px-6 sm:py-7">
+        <div className="min-h-full flex flex-col items-center justify-center px-4 py-3">
           {/* Negative bottom margin = the height of the open message areas (see <Collapse>). The centred layout
               therefore never "sees" them, so opening/closing a message can't move the logo, title or card top. */}
           <div
             ref={columnRef}
-            className={`w-full max-w-[64rem] grid grid-cols-1 md:grid-cols-[1.05fr_0.95fr] items-center gap-7 lg:gap-12 transition-[margin-bottom] ${SLIDE}`}
+            className={`w-full max-w-[25rem] flex flex-col items-center transition-[margin-bottom] ${SLIDE}`}
             style={{ marginBottom: "calc((var(--lift-msg, 0) + var(--lift-caps, 0)) * -1px)" }}
           >
-            {/* ---------- College identity + intro ---------- */}
-            <div className="flex flex-col items-center md:items-start text-center md:text-left">
-              <div className="flex items-center gap-3.5">
-                <div className="rounded-full p-1 bg-white shadow-xl shadow-indigo-900/25 ring-1 ring-indigo-100 shrink-0">
-                  <img
-                    src="/logo.png"
-                    alt="Guru Nanak College (Autonomous), Chennai - 600 042 logo"
-                    width="96"
-                    height="96"
-                    className="rounded-full object-cover block h-[clamp(56px,9vh,84px)] w-[clamp(56px,9vh,84px)]"
-                  />
-                </div>
-                <div>
-                  <h2 className="leading-tight font-bold text-[#1B2260] text-[length:clamp(1.3rem,3.8vh,1.75rem)]" style={SERIF}>
-                    Guru Nanak College
-                  </h2>
-                  <p className="mt-1 text-[10px] font-semibold uppercase tracking-[0.22em] text-indigo-500">
-                    Autonomous &middot; Chennai
-                  </p>
-                </div>
-              </div>
-
-              <p className="mt-4 max-w-md text-sm sm:text-[15px] leading-relaxed text-slate-600">
-                Sign in to track NPTEL course progress, verify certificates and manage student records in one place.
-              </p>
-
-              <div className="mt-3.5 flex flex-wrap justify-center md:justify-start gap-2">
-                <span className="inline-flex items-center gap-1.5 rounded-full border border-indigo-100 bg-white/75 px-3 py-1.5 text-xs font-medium text-[#303A8D] shadow-sm">
-                  <ShieldIcon size={14} /> Secure sign-in
-                </span>
-                <span className="inline-flex items-center gap-1.5 rounded-full border border-indigo-100 bg-white/75 px-3 py-1.5 text-xs font-medium text-[#303A8D] shadow-sm">
-                  <CheckIcon size={14} /> Role-based access
-                </span>
-                <span className="inline-flex items-center gap-1.5 rounded-full border border-indigo-100 bg-white/75 px-3 py-1.5 text-xs font-medium text-[#303A8D] shadow-sm">
-                  <SparkIcon size={14} /> Live NPTEL tracking
-                </span>
-              </div>
+            {/* ---------- College identity ---------- */}
+            <div className="rounded-full p-1 bg-white shadow-xl shadow-indigo-900/25 ring-1 ring-indigo-100">
+              <img
+                src="/logo.png"
+                alt="Guru Nanak College (Autonomous), Chennai - 600 042 logo"
+                width="96"
+                height="96"
+                className="rounded-full object-cover block h-[clamp(60px,12vh,96px)] w-[clamp(60px,12vh,96px)]"
+              />
             </div>
+            <h2 className="mt-[clamp(0.4rem,1.6vh,0.9rem)] leading-tight font-bold text-center text-[#1B2260] text-[length:clamp(1.25rem,3.6vh,1.7rem)]" style={SERIF}>
+              Guru Nanak College
+            </h2>
+            <p className="mt-0.5 text-[10px] font-semibold uppercase tracking-[0.22em] text-indigo-500 text-center">Autonomous &middot; Chennai</p>
 
             {/* ---------- Sign-in card ---------- */}
             {/* The wrapper lets the travelling light sit NEXT TO the frosted card instead of inside it: an animation
                 inside a backdrop-blur element forces the blur to be recomputed on every frame, which is what made the
                 card flicker. Same look, same position -- see .beam-* in index.css. */}
-            <div className="w-full max-w-[25rem] mx-auto md:mx-0 flex flex-col items-center">
-            <div className="relative w-full">
+            <div className="relative mt-[clamp(0.5rem,2vh,1.1rem)] w-full">
             <main className="relative w-full rounded-3xl bg-white/85 backdrop-blur-xl border border-white shadow-2xl shadow-indigo-900/10 p-[clamp(1rem,3vh,1.75rem)]">
               <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
                 <h1 className="text-lg font-bold text-slate-900">Welcome back</h1>
@@ -225,7 +200,7 @@ export default function Login() {
                 <div>
                   <label htmlFor="username" className="block text-sm font-medium text-slate-700 mb-1">Username</label>
                   <div className="relative group">
-                    <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-500 group-focus-within:text-[#303A8D] transition pointer-events-none"><UserIcon /></span>
+                    <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 group-focus-within:text-[#303A8D] transition pointer-events-none"><UserIcon /></span>
                     <input
                       id="username"
                       name="username"
@@ -240,7 +215,7 @@ export default function Login() {
                       required
                       aria-invalid={!!error}
                       placeholder="Enter your username"
-                      className="w-full h-[clamp(2.5rem,5.8vh,3rem)] rounded-xl border border-slate-300 bg-slate-50/80 pl-11 pr-4 text-[16px] text-slate-900 placeholder:text-slate-500 transition focus:outline-none focus:bg-white focus:border-[#303A8D] focus:ring-4 focus:ring-[#303A8D]/20 focus:shadow-[0_0_0_4px_rgba(48,58,141,0.12)] aria-[invalid=true]:border-rose-400"
+                      className="w-full h-[clamp(2.5rem,5.8vh,3rem)] rounded-xl border border-slate-200 bg-slate-50/80 pl-11 pr-4 text-[15px] text-slate-900 placeholder:text-slate-400 transition focus:outline-none focus:bg-white focus:border-[#303A8D] focus:ring-4 focus:ring-[#303A8D]/15 aria-[invalid=true]:border-rose-400"
                     />
                   </div>
                 </div>
@@ -248,7 +223,7 @@ export default function Login() {
                 <div>
                   <label htmlFor="password" className="block text-sm font-medium text-slate-700 mb-1">Password</label>
                   <div className="relative group">
-                    <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-500 group-focus-within:text-[#303A8D] transition pointer-events-none"><LockIcon size={15} /></span>
+                    <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 group-focus-within:text-[#303A8D] transition pointer-events-none"><LockIcon size={15} /></span>
                     <input
                       id="password"
                       name="password"
@@ -264,7 +239,7 @@ export default function Login() {
                       required
                       aria-invalid={!!error}
                       placeholder="Enter your password"
-                      className="w-full h-[clamp(2.5rem,5.8vh,3rem)] rounded-xl border border-slate-300 bg-slate-50/80 pl-11 pr-12 text-[16px] text-slate-900 placeholder:text-slate-500 transition focus:outline-none focus:bg-white focus:border-[#303A8D] focus:ring-4 focus:ring-[#303A8D]/20 focus:shadow-[0_0_0_4px_rgba(48,58,141,0.12)] aria-[invalid=true]:border-rose-400"
+                      className="w-full h-[clamp(2.5rem,5.8vh,3rem)] rounded-xl border border-slate-200 bg-slate-50/80 pl-11 pr-12 text-[15px] text-slate-900 placeholder:text-slate-400 transition focus:outline-none focus:bg-white focus:border-[#303A8D] focus:ring-4 focus:ring-[#303A8D]/15 aria-[invalid=true]:border-rose-400"
                     />
                     <button
                       type="button"
@@ -303,7 +278,6 @@ export default function Login() {
             <p className="mt-1 text-[10px] leading-tight tracking-wide text-slate-400/80 text-center">
               All Rights Reserved by E Magesh Kumar &middot; BSc CS 2024&ndash;27
             </p>
-            </div>
           </div>
         </div>
       </div>

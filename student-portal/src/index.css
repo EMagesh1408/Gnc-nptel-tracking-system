@@ -1057,15 +1057,10 @@
     line-height: 1.08;
     letter-spacing: -0.045em;
     font-weight: 680;
+    color: #fff;
     overflow-wrap: break-word;
     hyphens: auto;
-    background-image: linear-gradient(90deg, #ffffff 0%, #bae6fd 18%, #ffffff 32%, #e9d5ff 50%, #ffffff 64%);
-    background-size: 300% 100%;
-    -webkit-background-clip: text;
-    background-clip: text;
-    -webkit-text-fill-color: transparent;
-    color: transparent;
-    animation: nameGradient 4s linear infinite;
+    text-shadow: 0 0 16px rgba(129, 140, 248, 0.55), 0 0 44px rgba(192, 132, 252, 0.35), 0 2px 12px rgba(0, 0, 0, 0.4);
   }
   .student-meta {
     margin: 6px 0 0;
@@ -1815,10 +1810,6 @@
   @keyframes breathe {
     0%, 100% { transform: scale(1); opacity: 0.8; }
     50% { transform: scale(1.06); opacity: 1; }
-  }
-  @keyframes nameGradient {
-    0% { background-position: 0% 50%; }
-    100% { background-position: 100% 50%; }
   }
 }
 
