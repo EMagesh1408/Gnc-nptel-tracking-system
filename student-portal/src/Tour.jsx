@@ -11,7 +11,7 @@ const markSeen = () => { try { localStorage.setItem(TOUR_KEY, "done"); } catch {
 const STEPS = [
   { target: null, title: "Welcome! 👋", text: "This quick tour shows you how to check your NPTEL course and send your certificate. It takes about 30 seconds." },
   { target: '[data-tour="reg"]', title: "1. Your register number", text: "Type your college register number here. Letters turn capital automatically." },
-  { target: '[data-tour="name"]', title: "2. Your name", text: "Enter your full name exactly as it is in the college records." },
+  { target: '[data-tour="name"]', title: "2. Your name", text: "Enter your full name exactly as it appears in your NPTEL records." },
   { target: '[data-tour="find"]', title: "3. Find my courses", text: "Tap this. Your courses appear with a status: Ready, Waiting for review, or Verified." },
   { target: '[data-tour="steps"]', title: "4. Upload your certificate", text: "When a course says “Ready to upload”, choose your PDF or photo. Your department checks it and marks it Verified." },
   { target: '[data-tour="top"]', title: "5. NPTEL Top 5 ⭐", text: "Like the gold badge on this sample certificate: it appears only for students who are in the NPTEL Top 5 for a course." },

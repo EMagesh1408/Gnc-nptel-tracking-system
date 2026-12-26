@@ -320,7 +320,7 @@ function FindForm({ form, setForm, onSubmit, busy, error, appInfo }) {
         <div>
           <span className="finder-kicker"><LockIcon size={13} /> Private &amp; secure</span>
           <h2 className="finder-title">Find your courses</h2>
-          <p className="finder-sub">Enter your details exactly as they appear in the college records.</p>
+          <p className="finder-sub">Enter your details exactly as they appear in your NPTEL records.</p>
         </div>
         <span className="finder-orb" aria-hidden="true"><SearchIcon size={24} /></span>
       </div>
@@ -330,14 +330,14 @@ function FindForm({ form, setForm, onSubmit, busy, error, appInfo }) {
           <span className="field-label">Register number</span>
           <span className="field-shell" data-invalid={regBad}>
             <IdIcon className="field-icon" />
-            <input id="reg" className="field-input uppercase placeholder:normal-case" value={form.registerNumber} onChange={(e) => setForm({ ...form, registerNumber: e.target.value.toUpperCase() })} placeholder="e.g. 21CS001" autoComplete="off" autoCapitalize="characters" spellCheck={false} inputMode="text" required maxLength={40} aria-invalid={regBad} />
+            <input id="reg" className="field-input uppercase placeholder:normal-case" value={form.registerNumber} onChange={(e) => setForm({ ...form, registerNumber: e.target.value.toUpperCase() })} placeholder="e.g. 2413141058070" autoComplete="off" autoCapitalize="characters" spellCheck={false} inputMode="text" required maxLength={40} aria-invalid={regBad} />
           </span>
         </label>
         <label className="field" htmlFor="nm" data-tour="name">
           <span className="field-label">Your name</span>
           <span className="field-shell" data-invalid={nameBad}>
             <UserIcon className="field-icon" />
-            <input id="nm" className="field-input" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} placeholder="Full name as in college records" autoComplete="name" required maxLength={120} aria-invalid={nameBad} />
+            <input id="nm" className="field-input" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} placeholder="e.g. Magesh Kumar E, as per NPTEL records" autoComplete="name" required maxLength={120} aria-invalid={nameBad} />
           </span>
         </label>
       </div>
