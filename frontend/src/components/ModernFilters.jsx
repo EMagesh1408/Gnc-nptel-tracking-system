@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import { useState } from "react";
 import { programmeLabel } from "../data/hierarchy";
 import { useHierarchy } from "../context/HierarchyContext";
 import { useSessions } from "../context/SessionsContext";

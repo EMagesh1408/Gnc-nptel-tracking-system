@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import { useState } from "react";
 import { DURATION_PRESETS, MAX_WEEKS, MIN_WEEKS, normalizeDuration, weeksOf } from "../utils/duration";
 
 // Course length as a dropdown: 4 Weeks, 8 Weeks, 12 Weeks or Custom weeks. Whatever is chosen is always handed on

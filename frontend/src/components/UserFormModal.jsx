@@ -1,8 +1,9 @@
-import React, { useMemo, useRef, useState } from "react";
+import { useMemo, useRef, useState } from "react";
+import { errMsg } from "../api";
 import { programmeLabel } from "../data/hierarchy";
 import { useHierarchy } from "../context/HierarchyContext";
 import { UserIcon, LockIcon, SparkIcon, AlertIcon, ShieldIcon, CheckIcon } from "./Icons";
-import Modal from "./Modal";
+import Modal, { FormFooter } from "./Modal";
 
 // Capital and small letters are both fine; sign-in does not care about the case.
 const USERNAME_RE = /^[A-Za-z0-9][A-Za-z0-9._@-]{2,39}$/;
@@ -108,7 +109,7 @@ export default function UserFormModal({ user, onClose, onSave }) {
       if (form.password) payload.password = form.password;
       await onSave(payload, form.password);
     } catch (err) {
-      setError(err.response?.data?.message || "Could not save this account");
+      setError(errMsg(err, "Could not save this account"));
     } finally {
       setSaving(false);
     }
@@ -126,12 +127,7 @@ export default function UserFormModal({ user, onClose, onSave }) {
       subtitle={editing ? "Rename the login, change the programme or set a new password." : "This person will sign in with the username and password you set here."}
       onClose={onClose}
       onSubmit={submit}
-      footer={
-        <>
-          <button type="button" className="btn-secondary" onClick={onClose}>Cancel</button>
-          <button type="submit" className="btn-primary" disabled={saving}>{saving ? "Saving…" : editing ? "Save changes" : "Create account"}</button>
-        </>
-      }
+      footer={<FormFooter onClose={onClose} saving={saving} submitLabel={editing ? "Save changes" : "Create account"} />}
     >
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-4">
         {error && (

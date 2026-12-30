@@ -1,6 +1,6 @@
 // The rules for ONE NPTEL course record: defaults, value checks and the consistency rules of utils/academic.js.
 // Pure functions (no database), used before every insert / update so bad combinations can never be stored.
-const { normalizeRecord, CERTIFICATE_STATUSES, MIN_PASS_SCORE, cleanExamFeeStatus, isKnownExamFeeStatus } = require("../utils/academic");
+const { normalizeRecord, CERTIFICATE_STATUSES, MIN_PASS_SCORE, isKnownExamFeeStatus } = require("../utils/academic");
 const { normalizeDuration } = require("../utils/duration");
 const { invalid } = require("../utils/errors");
 
@@ -38,6 +38,9 @@ const toDate = (v, field) => {
   return d;
 };
 
+// Checkbox-style fields arrive as true or "true"; everything else means off.
+const toFlag = (v) => v === true || v === "true";
+
 const toNumberOrNull = (v, field) => {
   if (v === null || v === undefined || v === "") return null;
   const n = Number(v);
@@ -61,20 +64,20 @@ const buildRecord = (base, changes = {}) => {
   r.credit = toNumberOrNull(r.credit, "Credit");
   r.score = toNumberOrNull(r.score, "Score");
 
-  r.enrollmentStatus = r.enrollmentStatus === true || r.enrollmentStatus === "true";
-  r.examRegistrationStatus = r.examRegistrationStatus === true || r.examRegistrationStatus === "true";
+  r.enrollmentStatus = toFlag(r.enrollmentStatus);
+  r.examRegistrationStatus = toFlag(r.examRegistrationStatus);
   // Exam fees: accept the dropdown values ("Paid" / "Not Paid") and the spellings sheets use
   // ("Exam Fees Paid", "Yes", ...). Anything else typed in is refused, not silently dropped.
   if (changes.examFeeStatus !== undefined && !isKnownExamFeeStatus(changes.examFeeStatus)) {
     throw invalid("Exam fees status must be Exam Fees Paid or Exam Fees Not Paid");
   }
   r.examFeeStatus = typeof r.examFeeStatus === "boolean" ? (r.examFeeStatus ? "Paid" : "Not Paid") : String(r.examFeeStatus ?? "").trim();
-  r.topPerformer = r.topPerformer === true || r.topPerformer === "true";
+  r.topPerformer = toFlag(r.topPerformer);
   r.nationalRank = toNumberOrNull(r.nationalRank, "NPTEL Top 5 rank");
   if (r.nationalRank !== null && (!Number.isInteger(r.nationalRank) || r.nationalRank < 1 || r.nationalRank > 5)) {
     throw invalid("NPTEL Top 5 rank must be a whole number from 1 to 5, or left empty");
   }
-  r.verified = r.verified === true || r.verified === "true";
+  r.verified = toFlag(r.verified);
 
   if (!ASSIGNMENT_STATUSES.includes(r.assignmentStatus)) {
     if (changes.assignmentStatus !== undefined) throw invalid("Choose a valid assignment status");

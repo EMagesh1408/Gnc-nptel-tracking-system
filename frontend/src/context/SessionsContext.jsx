@@ -1,4 +1,4 @@
-import React, { createContext, useCallback, useContext, useEffect, useState } from "react";
+import { createContext, useCallback, useContext, useEffect, useState } from "react";
 import api from "../api";
 import { useAuth } from "./AuthContext";
 import { SESSIONS as DEFAULT_SESSIONS, setKnownSessions } from "../data/hierarchy";

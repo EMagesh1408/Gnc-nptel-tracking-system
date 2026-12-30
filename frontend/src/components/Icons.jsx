@@ -1,4 +1,3 @@
-import React from "react";
 
 // One consistent icon family: 1.75px rounded strokes with a soft tinted "duotone" underlay.
 // Every icon that existed before keeps its name and props, so nothing else in the app changes.

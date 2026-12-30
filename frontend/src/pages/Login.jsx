@@ -1,4 +1,4 @@
-import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import WelcomeScreen from "../components/WelcomeScreen";
 import { wakeServer } from "../api";
@@ -13,6 +13,37 @@ const Spinner = () => (
     <circle cx="12" cy="12" r="9" stroke="currentColor" strokeOpacity="0.3" strokeWidth="3" />
     <path d="M21 12a9 9 0 00-9-9" stroke="currentColor" strokeWidth="3" strokeLinecap="round" />
   </svg>
+);
+
+// Static colour washes + rings that echo the round logo.
+const Backdrop = () => (
+  <>
+    <div className="absolute -top-40 -left-32 w-[34rem] h-[34rem] rounded-full bg-indigo-300/30 blur-3xl" aria-hidden="true" />
+    <div className="absolute top-1/3 -right-40 w-[32rem] h-[32rem] rounded-full bg-sky-300/30 blur-3xl" aria-hidden="true" />
+    <div className="absolute -bottom-48 left-1/4 w-[30rem] h-[30rem] rounded-full bg-rose-200/40 blur-3xl" aria-hidden="true" />
+    <svg className="absolute left-1/2 top-[20%] -translate-x-1/2 -translate-y-1/2 w-[64rem] max-w-none opacity-50" viewBox="0 0 800 800" fill="none" aria-hidden="true">
+      {[120, 190, 270, 360].map((r) => <circle key={r} cx="400" cy="400" r={r} stroke="#303A8D" strokeOpacity="0.09" />)}
+    </svg>
+  </>
+);
+
+// The college logo and name above the sign-in card.
+const CollegeIdentity = () => (
+  <>
+    <div className="rounded-full p-1 bg-white shadow-xl shadow-indigo-900/25 ring-1 ring-indigo-100">
+      <img
+        src="/logo.png"
+        alt="Guru Nanak College (Autonomous), Chennai - 600 042 logo"
+        width="96"
+        height="96"
+        className="rounded-full object-cover block h-[clamp(60px,12vh,96px)] w-[clamp(60px,12vh,96px)]"
+      />
+    </div>
+    <h2 className="mt-[clamp(0.4rem,1.6vh,0.9rem)] leading-tight font-bold text-center text-[#1B2260] text-[length:clamp(1.25rem,3.6vh,1.7rem)]" style={SERIF}>
+      Guru Nanak College
+    </h2>
+    <p className="mt-0.5 text-[10px] font-semibold uppercase tracking-[0.22em] text-indigo-500 text-center">Autonomous &middot; Chennai</p>
+  </>
 );
 
 // Messages (error / notice / Caps Lock) used to pop in and out of the card instantly. Because the page is
@@ -137,13 +168,7 @@ export default function Login() {
   // large monitor. The scroll container is only a safety net for extremely short windows.
   return (
     <div className="modern fixed inset-0 h-[100dvh] w-full overflow-hidden bg-white [overscroll-behavior:none]">
-      {/* Static colour washes + rings that echo the round logo */}
-      <div className="absolute -top-40 -left-32 w-[34rem] h-[34rem] rounded-full bg-indigo-300/30 blur-3xl" aria-hidden="true" />
-      <div className="absolute top-1/3 -right-40 w-[32rem] h-[32rem] rounded-full bg-sky-300/30 blur-3xl" aria-hidden="true" />
-      <div className="absolute -bottom-48 left-1/4 w-[30rem] h-[30rem] rounded-full bg-rose-200/40 blur-3xl" aria-hidden="true" />
-      <svg className="absolute left-1/2 top-[20%] -translate-x-1/2 -translate-y-1/2 w-[64rem] max-w-none opacity-50" viewBox="0 0 800 800" fill="none" aria-hidden="true">
-        {[120, 190, 270, 360].map((r) => <circle key={r} cx="400" cy="400" r={r} stroke="#303A8D" strokeOpacity="0.09" />)}
-      </svg>
+      <Backdrop />
 
       {/* The entrance animation lives on the scroll container itself (not on the content inside it), so the
           10px rise can never count as scrollable overflow -- that used to flash a scrollbar on every load. */}
@@ -157,19 +182,7 @@ export default function Login() {
             style={{ marginBottom: "calc((var(--lift-msg, 0) + var(--lift-caps, 0)) * -1px)" }}
           >
             {/* ---------- College identity ---------- */}
-            <div className="rounded-full p-1 bg-white shadow-xl shadow-indigo-900/25 ring-1 ring-indigo-100">
-              <img
-                src="/logo.png"
-                alt="Guru Nanak College (Autonomous), Chennai - 600 042 logo"
-                width="96"
-                height="96"
-                className="rounded-full object-cover block h-[clamp(60px,12vh,96px)] w-[clamp(60px,12vh,96px)]"
-              />
-            </div>
-            <h2 className="mt-[clamp(0.4rem,1.6vh,0.9rem)] leading-tight font-bold text-center text-[#1B2260] text-[length:clamp(1.25rem,3.6vh,1.7rem)]" style={SERIF}>
-              Guru Nanak College
-            </h2>
-            <p className="mt-0.5 text-[10px] font-semibold uppercase tracking-[0.22em] text-indigo-500 text-center">Autonomous &middot; Chennai</p>
+            <CollegeIdentity />
 
             {/* ---------- Sign-in card ---------- */}
             {/* The wrapper lets the travelling light sit NEXT TO the frosted card instead of inside it: an animation

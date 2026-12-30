@@ -41,6 +41,9 @@ api.interceptors.response.use(
   }
 );
 
+// The server's own words for why a request failed, or the caller's fallback when it gave none.
+export const errMsg = (err, fallback) => err.response?.data?.message || fallback;
+
 // Certificates are private: the server only releases a file to a signed-in person who is allowed to
 // see that student. So the browser fetches it WITH the login token and opens the result, instead of
 // following a public link.

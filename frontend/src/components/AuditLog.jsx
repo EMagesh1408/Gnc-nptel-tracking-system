@@ -1,7 +1,8 @@
-import React, { useCallback, useEffect, useState } from "react";
-import api from "../api";
+import { useCallback, useEffect, useState } from "react";
+import api, { errMsg } from "../api";
 import { useDebounced } from "../hooks/useDebounced";
 import { ListSkeleton } from "./Skeleton";
+import { fmtDateTime } from "../utils/format";
 
 const GROUPS = [
   { value: "", label: "All activity" },
@@ -32,8 +33,6 @@ const ACTION_LABELS = {
   "user.delete": "Account deleted",
 };
 
-const fmt = (d) => new Date(d).toLocaleString(undefined, { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" });
-
 // Admin -> Activity tab: who changed what and when (newest first).
 export default function AuditLog() {
   const [group, setGroup] = useState("");
@@ -53,7 +52,7 @@ export default function AuditLog() {
       const { data: res } = await api.get("/audit", { params: { action: group, search: debouncedSearch, page } });
       setData(res);
     } catch (err) {
-      setError(err.response?.data?.message || "Could not load the activity log");
+      setError(errMsg(err, "Could not load the activity log"));
     } finally {
       setLoading(false);
     }
@@ -84,7 +83,7 @@ export default function AuditLog() {
         <ul className="divide-y divide-line">
           {data.items.map((a) => (
             <li key={a._id} className="px-4 sm:px-5 py-3 text-sm flex flex-col sm:flex-row sm:items-center gap-1 sm:gap-4">
-              <span className="text-xs text-navy-light sm:w-44 shrink-0">{fmt(a.at)}</span>
+              <span className="text-xs text-navy-light sm:w-44 shrink-0">{fmtDateTime(a.at)}</span>
               <span className="font-medium sm:w-44 shrink-0">{ACTION_LABELS[a.action] || a.action}</span>
               <span className="min-w-0 flex-1 break-words">
                 {a.target}

@@ -1,4 +1,3 @@
-import React from "react";
 import { NPTEL_STATUS_FLOW } from "../data/hierarchy";
 
 const STEP_COLOR = {

@@ -1,21 +1,9 @@
-import React, { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useBodyLock } from "../hooks/useBodyLock";
+import { useMediaQuery } from "../hooks/useMediaQuery";
 import Avatar from "./Avatar";
 import { personName } from "../utils/person";
-
-// Wide enough for the centred alert (tablets and desktops); phones get the bottom action sheet.
-const useWide = () => {
-  const q = "(min-width: 640px)";
-  const [wide, setWide] = useState(() => typeof window !== "undefined" && window.matchMedia(q).matches);
-  useEffect(() => {
-    const m = window.matchMedia(q);
-    const on = () => setWide(m.matches);
-    m.addEventListener("change", on);
-    return () => m.removeEventListener("change", on);
-  }, []);
-  return wide;
-};
 
 // Log out confirmation, built to feel like the system dialogs people already know:
 //   Phones          a bottom action sheet (like iOS): one frosted card with the question and a red "Log out",
@@ -25,7 +13,7 @@ const useWide = () => {
 // text only, and "Stay signed in" is the one that has focus, so a stray Enter key never logs anyone out.
 export default function LogoutDialog({ user, onConfirm, onCancel }) {
   useBodyLock();
-  const wide = useWide();
+  const wide = useMediaQuery("(min-width: 640px)"); // wide enough for the centred alert; phones get the bottom action sheet
   const [dy, setDy] = useState(0);
   const [dragging, setDragging] = useState(false);
   const start = useRef(null);

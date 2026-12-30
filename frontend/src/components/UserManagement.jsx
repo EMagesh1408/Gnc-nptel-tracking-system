@@ -1,5 +1,5 @@
-import React, { useCallback, useEffect, useMemo, useState } from "react";
-import api from "../api";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import api, { errMsg } from "../api";
 import { useToast } from "../context/ToastContext";
 import { programmeLabel } from "../data/hierarchy";
 import { useHierarchy } from "../context/HierarchyContext";
@@ -10,11 +10,10 @@ import Modal from "./Modal";
 import Fab from "./Fab";
 import { Bar } from "./Skeleton";
 import { personName, initialsOf } from "../utils/person";
+import { fmtDate } from "../utils/format";
 
 const PAGE_SIZE = 15;
 const EMPTY_FILTERS = { search: "", role: "", school: "", department: "" };
-const fmtDate = (d) => (d ? new Date(d).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" }) : "—");
-
 async function copyText(text) {
   try { await navigator.clipboard.writeText(text); return true; } catch { return false; }
 }
@@ -107,7 +106,7 @@ export default function UserManagement() {
       const { data } = await api.get("/users");
       setUsers(data);
     } catch (err) {
-      setLoadError(err.response?.data?.message || "Could not load accounts");
+      setLoadError(errMsg(err, "Could not load accounts"));
     } finally {
       setLoading(false);
     }
@@ -150,7 +149,7 @@ export default function UserManagement() {
       showToast(u.active ? `${personName(u)} can no longer sign in` : `${personName(u)} can sign in again`, "success");
       load();
     } catch (err) {
-      showToast(err.response?.data?.message || "Could not update the account", "error");
+      showToast(errMsg(err, "Could not update the account"), "error");
     }
   };
 
@@ -162,7 +161,7 @@ export default function UserManagement() {
       showToast(`${personName(u)} deleted`, "success");
       load();
     } catch (err) {
-      showToast(err.response?.data?.message || "Could not delete the account", "error");
+      showToast(errMsg(err, "Could not delete the account"), "error");
     }
   };
 

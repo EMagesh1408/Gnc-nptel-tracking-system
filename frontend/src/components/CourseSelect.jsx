@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useCourses } from "../hooks/useCourses";
 
 const OTHER = "__other__";

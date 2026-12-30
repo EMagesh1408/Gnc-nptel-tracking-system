@@ -1,4 +1,3 @@
-import React from "react";
 import { initialsOf } from "../utils/person";
 
 // A person's picture, or their initials on a gold tile when they have not added one.

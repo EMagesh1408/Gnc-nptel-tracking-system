@@ -1,4 +1,3 @@
-import React from "react";
 import Modal from "./Modal";
 import { ClockIcon, LogoutIcon } from "./Icons";
 

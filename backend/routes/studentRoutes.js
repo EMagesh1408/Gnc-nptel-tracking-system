@@ -9,7 +9,7 @@ const { sendError, HttpError } = require("../utils/errors");
 const { buildScopedFilter, recordPredicate } = require("../utils/scopedFilter");
 const { audit } = require("../utils/audit");
 const { str } = require("../utils/query");
-const { uploadCertificate, MIN_FILE_SIZE, MAX_FILE_SIZE, detectContentType, storeCertificate, removeCertificateFile, readCertificate } = require("../middleware/upload");
+const { uploadCertificate, MIN_FILE_SIZE, MAX_FILE_SIZE, removeCertificateFile, readCertificate, uploadErrorMessage, checkCertificateFile, saveUploadedCertificate } = require("../middleware/upload");
 const { normalizeDuration } = require("../utils/duration");
 const { findDuplicate, duplicateMessage, sameName } = require("../utils/recordKeys");
 
@@ -44,6 +44,15 @@ const parseFlagCell = (v) => {
   if (["true", "yes", "y", "1", "enrolled", "registered", "examregistered", "paid", "examfeepaid"].includes(k)) return true;
   if (["false", "no", "n", "0", "notenrolled", "notregistered", "examnotregistered", "notpaid", "examfeesnotpaid", "unpaid", "pending"].includes(k)) return false;
   return undefined;
+};
+
+// Bulk-sheet cell helpers: blank detection, trimmed text and lenient dates (bad date = none).
+const hasCell = (v) => v !== undefined && v !== null && String(v).trim() !== "";
+const cellText = (v) => String(v ?? "").trim();
+const cellDate = (v) => {
+  if (!hasCell(v)) return null;
+  const d = new Date(v);
+  return isNaN(d) ? null : d;
 };
 
 // Admin: always. Staff/HOD: only students of their own school + department.
@@ -83,6 +92,18 @@ const loadAccessible = async (req, res) => {
     return null;
   }
   return student;
+};
+
+// Loads the student and one of its records. Sends the 404 itself and returns null to stop.
+const loadRecord = async (req, res) => {
+  const student = await loadAccessible(req, res);
+  if (!student) return null;
+  const record = findRecord(student, req.params.recordId);
+  if (!record) {
+    res.status(404).json({ message: "NPTEL record not found" });
+    return null;
+  }
+  return { student, record };
 };
 
 // GET /api/students
@@ -200,6 +221,48 @@ router.post("/", authorize("staff", "hod"), async (req, res) => {
   }
 });
 
+// Builds the optional course record for one bulk row. Returns { record } or { reason } when a
+// status cell holds a word nobody understands (the row is then skipped with that reason).
+const buildBulkRecord = (row, addedBy) => {
+  const examDate = cellDate(row.examDate);
+  // ---- Enrolled / Exam Fees: explicit sheet value wins, otherwise automatic (see ExcelUploadModal) ----
+  // 1) Enrollment Status cell blank  -> Enrolled, because the row exists only for a course the
+  //    student enrolled in. Written as No/Not Enrolled -> Not Enrolled.
+  // 2) Exam Fees Status cell written (Paid / Exam Fees Paid / Not Paid / Yes / No ...) -> that decides
+  //    registration: Paid = Registered, Not Paid = Not Registered (still Enrolled).
+  // 3) Exam Fees blank but "Exam Registration Status" written -> Registered/Yes = Paid, otherwise Not Paid.
+  // 4) Both blank -> automatic from the exam date (the college sheet's existing behaviour):
+  //    a Date of Examination is filled in => Exam Fees Paid / Registered; no exam date => Exam Fees Not Paid.
+  // An unrecognised word in any of these cells skips the row with a reason -- never a silent guess.
+  const enrollCell = parseFlagCell(row.enrollmentStatus);
+  const feeCell = parseFlagCell(row.examFeeStatus);
+  const regCell = parseFlagCell(row.examRegistrationStatus);
+  if (enrollCell === undefined || feeCell === undefined || regCell === undefined) {
+    return { reason: "Enrollment Status / Exam Fees Status cell not understood -- use Enrolled or Not Enrolled, and Exam Fees Paid or Exam Fees Not Paid (or leave blank)" };
+  }
+  const examFeeStatus = feeCell !== null ? (feeCell ? "Paid" : "Not Paid") : regCell !== null ? (regCell ? "Paid" : "Not Paid") : examDate ? "Paid" : "Not Paid";
+  const examRegistered = examFeeStatus === "Paid";
+  const enrolled = enrollCell !== null ? enrollCell : true;
+  return {
+    record: buildRecord(null, {
+      courseName: cellText(row.courseName),
+      courseId: cellText(row.courseId),
+      courseDuration: normalizeDuration(cellText(row.courseDuration)),
+      courseStartDate: cellDate(row.courseStartDate),
+      courseEndDate: cellDate(row.courseEndDate),
+      examDate,
+      credit: hasCell(row.credit) && !isNaN(Number(row.credit)) ? Number(row.credit) : null,
+      session: cellText(row.session),
+      onlinePlatform: cellText(row.onlinePlatform) || "SWAYAM-NPTEL",
+      semester: cellText(row.semester),
+      enrollmentStatus: enrolled || examRegistered,
+      examRegistrationStatus: examRegistered,
+      examFeeStatus,
+      addedBy,
+    }),
+  };
+};
+
 // POST /api/students/bulk  -- bulk create from an uploaded Excel/CSV sheet (Staff, HOD)
 // One sheet row = one student + (optionally) one NPTEL course. Staff and HOD can only upload into
 // their own school/department, whatever the sheet says.
@@ -212,32 +275,24 @@ router.post("/bulk", authorize("staff", "hod"), async (req, res) => {
     const created = [];
     const updated = [];
     const skipped = [];
-    const has = (v) => v !== undefined && v !== null && String(v).trim() !== "";
-    const text = (v) => String(v ?? "").trim();
-    const toDate = (v) => {
-      if (!has(v)) return null;
-      const d = new Date(v);
-      return isNaN(d) ? null : d;
-    };
-
     // One query for every register number in the sheet, instead of one per row.
-    const wanted = [...new Set(rows.map((r) => text(r && r.registerNumber).toUpperCase()).filter(Boolean))];
+    const wanted = [...new Set(rows.map((r) => cellText(r && r.registerNumber).toUpperCase()).filter(Boolean))];
     const byReg = await Students.getByRegisterNumbers(wanted);
 
     for (let i = 0; i < rows.length; i++) {
       const row = rows[i] || {};
-      const regNo = text(row.registerNumber).toUpperCase();
+      const regNo = cellText(row.registerNumber).toUpperCase();
       const rowLabel = regNo ? `${regNo} (row ${i + 1})` : `row ${i + 1}`;
 
       try {
         const payload = {
           registerNumber: regNo,
-          name: text(row.name),
-          programme: text(row.programme),
-          academicYear: text(row.academicYear) || academicYearFromSession(text(row.session)),
-          batch: text(row.batch),
-          year: text(row.year),
-          section: text(row.section),
+          name: cellText(row.name),
+          programme: cellText(row.programme),
+          academicYear: cellText(row.academicYear) || academicYearFromSession(cellText(row.session)),
+          batch: cellText(row.batch),
+          year: cellText(row.year),
+          section: cellText(row.section),
           createdBy: req.user._id,
           school: req.user.school,
           department: req.user.department,
@@ -254,43 +309,13 @@ router.post("/bulk", authorize("staff", "hod"), async (req, res) => {
         }
 
         let record = null;
-        if (has(row.courseName)) {
-          const examDate = toDate(row.examDate);
-          // ---- Enrolled / Exam Fees: explicit sheet value wins, otherwise automatic (see ExcelUploadModal) ----
-          // 1) Enrollment Status cell blank  -> Enrolled, because the row exists only for a course the
-          //    student enrolled in. Written as No/Not Enrolled -> Not Enrolled.
-          // 2) Exam Fees Status cell written (Paid / Exam Fees Paid / Not Paid / Yes / No ...) -> that decides
-          //    registration: Paid = Registered, Not Paid = Not Registered (still Enrolled).
-          // 3) Exam Fees blank but "Exam Registration Status" written -> Registered/Yes = Paid, otherwise Not Paid.
-          // 4) Both blank -> automatic from the exam date (the college sheet's existing behaviour):
-          //    a Date of Examination is filled in => Exam Fees Paid / Registered; no exam date => Exam Fees Not Paid.
-          // An unrecognised word in any of these cells skips the row with a reason -- never a silent guess.
-          const enrollCell = parseFlagCell(row.enrollmentStatus);
-          const feeCell = parseFlagCell(row.examFeeStatus);
-          const regCell = parseFlagCell(row.examRegistrationStatus);
-          if (enrollCell === undefined || feeCell === undefined || regCell === undefined) {
-            skipped.push({ row: rowLabel, reason: "Enrollment Status / Exam Fees Status cell not understood -- use Enrolled or Not Enrolled, and Exam Fees Paid or Exam Fees Not Paid (or leave blank)" });
+        if (hasCell(row.courseName)) {
+          const built = buildBulkRecord(row, req.user._id);
+          if (built.reason) {
+            skipped.push({ row: rowLabel, reason: built.reason });
             continue;
           }
-          const examFeeStatus = feeCell !== null ? (feeCell ? "Paid" : "Not Paid") : regCell !== null ? (regCell ? "Paid" : "Not Paid") : examDate ? "Paid" : "Not Paid";
-          const examRegistered = examFeeStatus === "Paid";
-          const enrolled = enrollCell !== null ? enrollCell : true;
-          record = buildRecord(null, {
-            courseName: text(row.courseName),
-            courseId: text(row.courseId),
-            courseDuration: normalizeDuration(text(row.courseDuration)),
-            courseStartDate: toDate(row.courseStartDate),
-            courseEndDate: toDate(row.courseEndDate),
-            examDate,
-            credit: has(row.credit) && !isNaN(Number(row.credit)) ? Number(row.credit) : null,
-            session: text(row.session),
-            onlinePlatform: text(row.onlinePlatform) || "SWAYAM-NPTEL",
-            semester: text(row.semester),
-            enrollmentStatus: enrolled || examRegistered,
-            examRegistrationStatus: examRegistered,
-            examFeeStatus,
-            addedBy: req.user._id,
-          });
+          record = built.record;
         }
 
         const existing = byReg.get(regNo);
@@ -402,10 +427,9 @@ router.post("/:id/records", authorize("staff"), async (req, res) => {
 // PUT /api/students/:id/records/:recordId  -- update an NPTEL course record (Staff)
 router.put("/:id/records/:recordId", authorize("staff"), async (req, res) => {
   try {
-    const student = await loadAccessible(req, res);
-    if (!student) return;
-    const record = findRecord(student, req.params.recordId);
-    if (!record) return res.status(404).json({ message: "NPTEL record not found" });
+    const loaded = await loadRecord(req, res);
+    if (!loaded) return;
+    const { student, record } = loaded;
     const changed = pick(req.body, RECORD_FIELDS);
     let next = buildRecord(record, changed);
     if (findDuplicate(student.nptelRecords, next, record._id)) {
@@ -432,10 +456,9 @@ router.put("/:id/records/:recordId", authorize("staff"), async (req, res) => {
 // DELETE /api/students/:id/records/:recordId  (Staff)
 router.delete("/:id/records/:recordId", authorize("staff"), async (req, res) => {
   try {
-    const student = await loadAccessible(req, res);
-    if (!student) return;
-    const record = findRecord(student, req.params.recordId);
-    if (!record) return res.status(404).json({ message: "NPTEL record not found" });
+    const loaded = await loadRecord(req, res);
+    if (!loaded) return;
+    const { student, record } = loaded;
     await removeCertificateFile(record.certificateDocUrl);
     await Students.deleteRecord(student._id, record._id);
     audit(req, "record.delete", `${student.registerNumber} - ${student.name}`, record.courseName);
@@ -476,31 +499,19 @@ router.get("/:id/records/:recordId/certificate", async (req, res) => {
 // and Admin view and verify but do not upload.
 router.post("/:id/records/:recordId/certificate", authorize("staff"), (req, res) => {
   uploadCertificate.single("certificate")(req, res, async (uploadErr) => {
-    if (uploadErr) {
-      if (uploadErr.code === "LIMIT_FILE_SIZE") {
-        return res.status(400).json({ message: `The certificate is too large. It must be between ${MIN_FILE_SIZE / 1024} KB and ${MAX_FILE_SIZE / 1024} KB.` });
-      }
-      return res.status(400).json({ message: `Upload failed. Use a PDF, JPG or PNG between ${MIN_FILE_SIZE / 1024} KB and ${MAX_FILE_SIZE / 1024} KB.` });
-    }
+    if (uploadErr) return res.status(400).json({ message: uploadErrorMessage(uploadErr) });
 
     try {
-      if (!req.file) return res.status(400).json({ message: "No file was uploaded" });
+      const checked = checkCertificateFile(req.file, {
+        noFileMessage: "No file was uploaded",
+        tooSmallMessage: `The certificate is too small (${Math.max(1, Math.round((req.file ? req.file.size : 0) / 1024))} KB). It must be between ${MIN_FILE_SIZE / 1024} KB and ${MAX_FILE_SIZE / 1024} KB.`,
+      });
+      if (checked.error) return res.status(400).json({ message: checked.error });
+      const { contentType } = checked;
 
-      if (req.file.size < MIN_FILE_SIZE) {
-        return res.status(400).json({ message: `The certificate is too small (${Math.max(1, Math.round(req.file.size / 1024))} KB). It must be between ${MIN_FILE_SIZE / 1024} KB and ${MAX_FILE_SIZE / 1024} KB.` });
-      }
-
-      const contentType = detectContentType(req.file.buffer);
-      if (!contentType) {
-        return res.status(400).json({ message: "This file is not a genuine PDF, JPG or PNG." });
-      }
-
-      const student = await loadAccessible(req, res);
-      if (!student) return;
-      const record = findRecord(student, req.params.recordId);
-      if (!record) {
-        return res.status(404).json({ message: "NPTEL record not found" });
-      }
+      const loaded = await loadRecord(req, res);
+      if (!loaded) return;
+      const { student, record } = loaded;
 
       // The certificate upload is locked until the course is marked Qualified.
       if (record.certificateStatus !== "Qualified" && record.certificateStatus !== "Received") {
@@ -509,8 +520,7 @@ router.post("/:id/records/:recordId/certificate", authorize("staff"), (req, res)
 
       // Save the new file first, then remove the old one, so a failed upload never leaves the record without a certificate.
       const oldRef = record.certificateDocUrl;
-      const newRef = await storeCertificate(req.file, student._id, contentType);
-      try {
+      await saveUploadedCertificate(req.file, student._id, contentType, async (newRef) => {
         // A newly uploaded certificate goes back to unverified -- the reviewer must look at the new file.
         const next = buildRecord(record, {
           certificateDocUrl: newRef,
@@ -521,10 +531,7 @@ router.post("/:id/records/:recordId/certificate", authorize("staff"), (req, res)
           verifiedAt: null,
         });
         await Students.updateRecord(student._id, record._id, next);
-      } catch (err) {
-        await removeCertificateFile(newRef); // never leave an orphan file behind
-        throw err;
-      }
+      });
       await removeCertificateFile(oldRef);
       audit(req, "certificate.upload", `${student.registerNumber} - ${student.name}`, record.courseName);
       res.json(await Students.getById(student._id));
@@ -538,10 +545,9 @@ router.post("/:id/records/:recordId/certificate", authorize("staff"), (req, res)
 // Marks (or un-marks) a certificate as verified. Only HOD (own department) and Admin can verify.
 router.put("/:id/records/:recordId/verify", authorize("hod", "admin"), async (req, res) => {
   try {
-    const student = await loadAccessible(req, res);
-    if (!student) return;
-    const record = findRecord(student, req.params.recordId);
-    if (!record) return res.status(404).json({ message: "NPTEL record not found" });
+    const loaded = await loadRecord(req, res);
+    if (!loaded) return;
+    const { student, record } = loaded;
 
     const verified = req.body.verified === true || req.body.verified === "true";
     if (verified && !record.certificateDocUrl) {

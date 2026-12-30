@@ -1,12 +1,11 @@
 import { CERT_RULE } from "../utils/certificate";
-import React, { useRef, useState } from "react";
+import { useRef, useState } from "react";
 import Modal from "./Modal";
 import { CertBadge, TopBadge } from "./CourseTable";
 import { isQualified, cleanCertificateStatus, cleanExamStatus, examFeeLabel } from "../data/hierarchy";
 import { openCertificate } from "../api";
 import { useToast } from "../context/ToastContext";
-
-const fmtDate = (d) => (d ? new Date(d).toLocaleDateString(undefined, { year: "numeric", month: "short", day: "numeric" }) : "—");
+import { fmtDate } from "../utils/format";
 
 const Detail = ({ label, value }) => (
   <div className="min-w-0">

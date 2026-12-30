@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 
 /* First-visit guided tour. Shows once per browser (remembered in localStorage), can be skipped at any step,
    and can be replayed from the "Tour" button in the header (see startTour in App.jsx). */
@@ -35,7 +35,7 @@ export default function Tour({ open, onClose }) {
   const lastFocus = useRef(null);
 
   // Steps whose target is not on this page are skipped (e.g. the Top 5 example only exists in the info section).
-  const steps = React.useMemo(() => (open ? STEPS.filter((s) => !s.target || find(s.target)) : []), [open]);
+  const steps = useMemo(() => (open ? STEPS.filter((s) => !s.target || find(s.target)) : []), [open]);
   const step = steps[i];
   const last = i === steps.length - 1;
 

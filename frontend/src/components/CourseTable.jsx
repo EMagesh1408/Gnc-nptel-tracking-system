@@ -1,4 +1,3 @@
-import React from "react";
 import { cleanCertificateStatus, cleanExamStatus } from "../data/hierarchy";
 
 // One colour per certificate status, so a glance at the table tells them apart.

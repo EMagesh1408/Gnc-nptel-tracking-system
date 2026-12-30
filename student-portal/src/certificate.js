@@ -4,7 +4,7 @@ const MIN = 10 * 1024;
 const MAX = 100 * 1024;
 export const RULE = "PDF, JPG or PNG, between 10 KB and 100 KB";
 const TYPES = ["application/pdf", "image/jpeg", "image/jpg", "image/png"];
-const kb = (n) => `${Math.max(1, Math.round(n / 1024))} KB`;
+export const kb = (n) => `${Math.max(1, Math.round(n / 1024))} KB`;
 
 const loadBitmap = async (file) => {
   if (typeof createImageBitmap === "function") {

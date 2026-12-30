@@ -1,6 +1,6 @@
-import React, { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import api, { errorText } from "./api";
-import { prepareCertificate, RULE } from "./certificate";
+import { prepareCertificate, RULE, kb } from "./certificate";
 import { FALLBACK_APP_INFO, mergeAppInfo } from "./appInfo";
 import Tour, { tourSeen } from "./Tour";
 
@@ -35,7 +35,6 @@ const STATE = {
 };
 
 const initials = (name = "") => name.trim().split(/\s+/).slice(0, 2).map((w) => w[0]?.toUpperCase() || "").join("") || "?";
-const kb = (n) => `${Math.max(1, Math.round(n / 1024))} KB`;
 const firstName = (name = "") => name.trim().split(/\s+/)[0] || "there";
 
 function Alert({ tone = "error", children }) {
@@ -155,8 +154,8 @@ function Tracker({ state }) {
   );
 }
 
-/* ---------- one course ---------- */
-function CourseCard({ course, identity, onUploaded, index }) {
+/* ---------- one course's certificate picking + upload ---------- */
+function useCertificateUpload(course, identity, onUploaded) {
   const inputRef = useRef(null);
   const alive = useRef(true);
   const takeSeq = useRef(0);
@@ -168,9 +167,6 @@ function CourseCard({ course, identity, onUploaded, index }) {
   const [progress, setProgress] = useState(0);
   const [error, setError] = useState("");
   const [drag, setDrag] = useState(false);
-  const look = STATE[course.state] || STATE.notReady;
-  const StateIcon = look.icon;
-  const top = course.topPerformer;
 
   useEffect(() => {
     alive.current = true;
@@ -233,6 +229,16 @@ function CourseCard({ course, identity, onUploaded, index }) {
       if (alive.current) setBusy(false);
     }
   };
+
+  return { inputRef, file, note, preparing, busy, progress, error, drag, setDrag, pick, drop, send };
+}
+
+/* ---------- one course ---------- */
+function CourseCard({ course, identity, onUploaded, index }) {
+  const { inputRef, file, note, preparing, busy, progress, error, drag, setDrag, pick, drop, send } = useCertificateUpload(course, identity, onUploaded);
+  const look = STATE[course.state] || STATE.notReady;
+  const StateIcon = look.icon;
+  const top = course.topPerformer;
 
   return (
     <li className={`course-card ${top ? "course-card--top" : ""}`} style={{ animationDelay: `${Math.min(index, 6) * 70}ms` }}>
@@ -563,27 +569,23 @@ export default function App() {
     setData(null); setIdentity(null); setForm({ registerNumber: "", name: "" }); setError(""); setDone("");
   };
 
-  const step = !data
-    ? 0
-    : data.courses.some((c) => c.state === "ready")
-      ? 2
-      : data.courses.some((c) => c.state === "pending") || (data.courses.length > 0 && data.courses.every((c) => c.state === "verified"))
-        ? 3
-        : 1;
-
+  // One look at the course states drives both the progress steps and the caption under them.
+  const courses = data?.courses || [];
+  const hasReady = courses.some((c) => c.state === "ready");
+  const hasPending = courses.some((c) => c.state === "pending");
+  const allVerified = courses.length > 0 && courses.every((c) => c.state === "verified");
+  const step = !data ? 0 : hasReady ? 2 : hasPending || allVerified ? 3 : 1;
   const caption = !data
     ? ""
-    : data.courses.some((c) => c.state === "ready")
+    : hasReady
       ? "A certificate is ready for you"
-      : data.courses.some((c) => c.state === "pending")
+      : hasPending
         ? "Your upload is waiting for review"
-        : data.courses.length > 0 && data.courses.every((c) => c.state === "verified")
+        : allVerified
           ? "Everything is verified. Well done!"
-          : data.courses.some((c) => c.state === "verified")
+          : courses.some((c) => c.state === "verified")
             ? "Some certificates are verified"
             : "Your result has not been updated yet";
-
-  const hasReady = !!data?.courses.some((c) => c.state === "ready");
 
   return (
     <div className="page">

@@ -1,4 +1,4 @@
-import React, { createContext, useCallback, useContext, useEffect, useState } from "react";
+import { createContext, useCallback, useContext, useEffect, useState } from "react";
 
 // Three text sizes for readability: 1 = Normal, 2 = Large, 3 = Extra large.
 // The size is set on <html data-text-size="..."> and index.css scales the root font size, so every

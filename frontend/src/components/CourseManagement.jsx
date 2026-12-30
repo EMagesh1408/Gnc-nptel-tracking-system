@@ -1,5 +1,5 @@
-import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import api from "../api";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import api, { errMsg } from "../api";
 import Modal from "./Modal";
 import ConfirmDialog from "./ConfirmDialog";
 import { useToast } from "../context/ToastContext";
@@ -8,8 +8,6 @@ import { programmeLabel } from "../data/hierarchy";
 import { clearCourseCache } from "../hooks/useCourses";
 import { PlusIcon, TrashIcon, EditIcon, SearchIcon } from "./Icons";
 import { ListSkeleton } from "./Skeleton";
-
-const msg = (err, fallback) => err?.response?.data?.message || fallback;
 
 // Reads course names from an Excel / CSV file: the column headed "Course" / "Course Name" / "Name of the Course"
 // (or the first column when there is no such heading). Loaded on demand so the Excel library is not downloaded
@@ -61,7 +59,7 @@ export default function CourseManagement() {
       const { data } = await api.get("/courses", { params: { school, department: viewDept } });
       setList(data);
     } catch (err) {
-      showToast(msg(err, "Could not load the course list"), "error");
+      showToast(errMsg(err, "Could not load the course list"), "error");
     } finally {
       setLoading(false);
     }
@@ -130,7 +128,7 @@ export default function CourseManagement() {
       setDraft("");
       if (picked.includes(viewDept)) load();
     } catch (err) {
-      setError(msg(err, "Could not add the courses"));
+      setError(errMsg(err, "Could not add the courses"));
     } finally {
       setSaving(false);
     }
@@ -144,7 +142,7 @@ export default function CourseManagement() {
       load();
       showToast("Course renamed in the list", "success");
     } catch (err) {
-      showToast(msg(err, "Could not rename"), "error");
+      showToast(errMsg(err, "Could not rename"), "error");
     }
   };
 
@@ -157,7 +155,7 @@ export default function CourseManagement() {
       load();
       showToast("Removed from the list. Students who already have this course keep it.", "success");
     } catch (err) {
-      showToast(msg(err, "Could not remove"), "error");
+      showToast(errMsg(err, "Could not remove"), "error");
     }
   };
 
@@ -169,7 +167,7 @@ export default function CourseManagement() {
       load();
       showToast("The course list was cleared", "success");
     } catch (err) {
-      showToast(msg(err, "Could not clear the list"), "error");
+      showToast(errMsg(err, "Could not clear the list"), "error");
     }
   };
 

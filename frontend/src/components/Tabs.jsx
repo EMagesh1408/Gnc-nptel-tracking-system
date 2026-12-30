@@ -1,21 +1,8 @@
-import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useNavSlot } from "../context/NavSlot";
 import { useTextSize } from "../context/TextSizeContext";
-
-// True when the screen is at least 1024px wide (the header has room for the section links).
-function useWide() {
-  const q = "(min-width: 1360px)"; // wide enough for the section links to share the bar with the person menu
-  const [wide, setWide] = useState(() => typeof window !== "undefined" && window.matchMedia(q).matches);
-  useEffect(() => {
-    const m = window.matchMedia(q);
-    const on = () => setWide(m.matches);
-    on();
-    m.addEventListener("change", on);
-    return () => m.removeEventListener("change", on);
-  }, []);
-  return wide;
-}
+import { useMediaQuery } from "../hooks/useMediaQuery";
 
 // Section switcher.
 //   Large screens:      section links inside the header navigation bar, with a sliding underline
@@ -42,7 +29,7 @@ export default function Tabs({ tabs = [], active, onChange, mobileItems, desktop
   const listRef = useRef(null);
   const [thumb, setThumb] = useState(null);
   const navEl = useNavSlot();
-  const wide = useWide();
+  const wide = useMediaQuery("(min-width: 1360px)"); // wide enough for the section links to share the bar with the person menu
   const { level } = useTextSize();
   // Larger text needs more room, so the links drop back under the page title instead of crowding the bar.
   const inHeader = desktop && wide && level === 1 && !!navEl;

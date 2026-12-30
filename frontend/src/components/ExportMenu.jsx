@@ -1,5 +1,5 @@
-import React, { useEffect, useMemo, useState } from "react";
-import api from "../api";
+import { useEffect, useMemo, useState } from "react";
+import api, { errMsg } from "../api";
 import { DownloadIcon } from "./Icons";
 import { useSessions } from "../context/SessionsContext";
 import { EXPORT_SCOPES, filterForScope, exportExcel, exportPdf } from "../utils/exportReport";
@@ -55,7 +55,7 @@ export default function ExportMenu({ scope = {}, options, label = "Export report
     if (scope.department) params.department = scope.department;
     api.get("/students", { params })
       .then(({ data }) => { if (!cancelled) setStudents(data); })
-      .catch((err) => { if (!cancelled) setLoadError(err.response?.data?.message || "Could not load the records"); });
+      .catch((err) => { if (!cancelled) setLoadError(errMsg(err, "Could not load the records")); });
     return () => { cancelled = true; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, scopeKey]);

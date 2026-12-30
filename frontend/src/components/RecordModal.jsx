@@ -1,7 +1,8 @@
-import React, { useState } from "react";
+import { useState } from "react";
 import { cleanCertificateStatus, cleanExamStatus, cleanExamFeeStatus, examFeeOf, gradeFromScore, CERTIFICATE_STATUSES, WITHHELD, EXAM_PASSED_ASSIGNMENT_FAILED, MIN_PASS_SCORE } from "../data/hierarchy";
 import { useSessions } from "../context/SessionsContext";
-import Modal from "./Modal";
+import Modal, { FormFooter } from "./Modal";
+import { errMsg } from "../api";
 import CourseSelect from "./CourseSelect";
 import DurationSelect from "./DurationSelect";
 import { normalizeDuration } from "../utils/duration";
@@ -141,7 +142,7 @@ export default function RecordModal({ student, record, onClose, onSave }) {
         credit: form.credit === "" ? null : Number(form.credit),
       });
     } catch (err) {
-      setError(err.response?.data?.message || "Could not save this record");
+      setError(errMsg(err, "Could not save this record"));
     } finally {
       setSaving(false);
     }
@@ -162,12 +163,7 @@ export default function RecordModal({ student, record, onClose, onSave }) {
       subtitle={`${student.name} (${student.registerNumber})`}
       onClose={onClose}
       onSubmit={submit}
-      footer={
-        <>
-          <button type="button" className="btn-secondary" onClick={onClose}>Cancel</button>
-          <button type="submit" className="btn-primary" disabled={saving}>{saving ? "Saving..." : "Save record"}</button>
-        </>
-      }
+      footer={<FormFooter onClose={onClose} saving={saving} savingLabel="Saving..." submitLabel="Save record" />}
     >
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
         {error && <div className="sm:col-span-2 text-sm text-rose-700 bg-rose-50 border border-rose-200 rounded-lg px-3 py-2" role="alert">{error}</div>}

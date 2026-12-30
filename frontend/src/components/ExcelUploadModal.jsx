@@ -1,7 +1,7 @@
 import { programmeLabel } from "../data/hierarchy";
-import React, { useRef, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { parseNptelSheet } from "../utils/parseNptelSheet";
-import api from "../api";
+import api, { errMsg } from "../api";
 import { downloadStudentTemplate } from "../utils/excelTemplate";
 import Modal from "./Modal";
 import { useSessions } from "../context/SessionsContext";
@@ -16,10 +16,10 @@ export default function ExcelUploadModal({ school, department, onClose, onDone }
   // One click: choose the NPTEL session for the whole upload. "" = use the Session column written in the sheet.
   const sessionList = useSessions();
   const [session, setSession] = useState("");
-  const upload = React.useMemo(() => rows.map((r) => (session ? { ...r, session } : r)), [rows, session]);
+  const upload = useMemo(() => rows.map((r) => (session ? { ...r, session } : r)), [rows, session]);
   // Same register number + same course in the same session more than once in the sheet: the server keeps the first
   // and skips the repeats (the same course in a different session is fine). Shown here so nothing is a surprise.
-  const repeatRows = React.useMemo(() => {
+  const repeatRows = useMemo(() => {
     const tidy = (v) => String(v || "").replace(/\s+/g, " ").trim().toLowerCase();
     const seen = new Set();
     const repeats = new Set();
@@ -59,7 +59,7 @@ export default function ExcelUploadModal({ school, department, onClose, onDone }
       const { data } = await api.post("/students/bulk", { students: upload });
       setResult(data);
     } catch (err) {
-      setError(err.response?.data?.message || "Upload failed");
+      setError(errMsg(err, "Upload failed"));
     } finally {
       setUploading(false);
     }

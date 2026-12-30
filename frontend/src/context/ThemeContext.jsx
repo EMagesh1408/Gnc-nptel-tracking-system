@@ -1,4 +1,4 @@
-import React, { createContext, useCallback, useContext, useEffect, useState } from "react";
+import { createContext, useCallback, useContext, useEffect, useState } from "react";
 import { useLocation } from "react-router-dom";
 
 const ThemeContext = createContext({ theme: "light", mode: "light", dark: false, toggle: () => {}, setMode: () => {} });

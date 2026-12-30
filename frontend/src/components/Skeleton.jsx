@@ -1,4 +1,3 @@
-import React from "react";
 
 // Grey pulsing placeholders shown while data loads, so the page doesn't jump when it arrives.
 export const Bar = ({ className = "" }) => <div className={`animate-pulse rounded-md bg-slate-200/80 ${className}`} />;

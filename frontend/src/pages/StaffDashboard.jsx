@@ -1,5 +1,5 @@
 import { programmeLabel } from "../data/hierarchy";
-import React, { useEffect, useState, useCallback } from "react";
+import { useState } from "react";
 import Layout from "../components/Layout";
 import ModernFilters from "../components/ModernFilters";
 import Breadcrumb from "../components/Breadcrumb";
@@ -18,9 +18,10 @@ import StatCard from "../components/StatCard";
 import ExportMenu from "../components/ExportMenu";
 import { useAuth } from "../context/AuthContext";
 import { useToast } from "../context/ToastContext";
-import api from "../api";
+import api, { errMsg } from "../api";
 import { prepareCertificate } from "../utils/certificate";
 import { useDebounced } from "../hooks/useDebounced";
+import { useDashboardData } from "../hooks/useDashboard";
 
 
 export default function StaffDashboard() {
@@ -28,13 +29,9 @@ export default function StaffDashboard() {
   const { showToast } = useToast();
   const lockedFilters = { school: user.school, department: user.department };
 
-  const [students, setStudents] = useState([]);
-  const [summary, setSummary] = useState(null);
-  const [summaryLoading, setSummaryLoading] = useState(true);
-  const [loading, setLoading] = useState(false);
-  const [loadError, setLoadError] = useState("");
   const [filters, setFilters] = useState({ ...lockedFilters, session: "", status: "", search: "" });
   const query = useDebounced(filters); // what is actually sent to the server (waits for typing to pause)
+  const { students, summary, summaryLoading, loading, loadError, loadStudents, loadSummary } = useDashboardData(query);
 
   const [viewStudentId, setViewStudentId] = useState(null);
   const [recordTarget, setRecordTarget] = useState(null); // { student, record? }
@@ -50,44 +47,6 @@ export default function StaffDashboard() {
   // Staff's department is always locked to their own, so -- like HOD -- the list shows
   // by default; Session and search only narrow it further.
   const viewStudent = students.find((s) => s._id === viewStudentId) || null;
-
-  const scopedParams = useCallback(() => {
-    const params = { ...query };
-    Object.keys(params).forEach((k) => !params[k] && delete params[k]);
-    return params;
-  }, [query]);
-
-  // Analytics reflects the whole department by default (Staff's department is always
-  // locked), independent of whether Year/Section have been picked -- only the raw
-  // student list below is gated behind those.
-  const loadSummary = useCallback(async () => {
-    setSummaryLoading(true);
-    try {
-      const { data } = await api.get("/analytics/summary", { params: scopedParams() });
-      setSummary(data);
-    } catch (err) {
-      setLoadError(err.response?.data?.message || "Could not load analytics");
-    } finally {
-      setSummaryLoading(false);
-    }
-  }, [scopedParams]);
-
-  useEffect(() => { loadSummary(); }, [loadSummary]);
-
-  const loadStudents = useCallback(async () => {
-    setLoading(true);
-    setLoadError("");
-    try {
-      const { data } = await api.get("/students", { params: scopedParams() });
-      setStudents(data);
-    } catch (err) {
-      setLoadError(err.response?.data?.message || "Could not load data. Please try again.");
-    } finally {
-      setLoading(false);
-    }
-  }, [scopedParams]);
-
-  useEffect(() => { loadStudents(); }, [loadStudents]);
 
   const saveRecord = async (form) => {
     const { student, record } = recordTarget;
@@ -126,8 +85,8 @@ export default function StaffDashboard() {
       showToast(`${s.name} removed`, "success");
       loadStudents();
       loadSummary();
-      } catch (err) {
-      showToast(err.response?.data?.message || "Could not delete this student", "error");
+    } catch (err) {
+      showToast(errMsg(err, "Could not delete this student"), "error");
     }
   };
 

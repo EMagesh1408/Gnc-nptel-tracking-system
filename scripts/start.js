@@ -2,7 +2,7 @@
 //   node scripts/start.js      (or: npm start)      Stop everything with Ctrl+C.
 const path = require("path");
 const { spawn } = require("child_process");
-
+const { PLACEHOLDER_DB_URL } = require("./shared");
 const fs = require("fs");
 
 const root = path.join(__dirname, "..");
@@ -14,7 +14,7 @@ const root = path.join(__dirname, "..");
   try { env = fs.readFileSync(path.join(root, "backend", ".env"), "utf8"); } catch { return; }
   const m = env.match(/^DATABASE_URL=(.*)$/m);
   const url = m ? m[1].trim() : "";
-  if (!url || /YOUR[-_]PASSWORD|YOUR[-_]PROJECT[-_]REF|YOUR[-_]REGION|\[YOUR-PASSWORD\]/i.test(url)) {
+  if (!url || PLACEHOLDER_DB_URL.test(url)) {
     console.log(`
 Almost ready: the database address is not set yet.
 

@@ -1,8 +1,18 @@
-import React, { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useBodyLock } from "../hooks/useBodyLock";
 
 const WIDTH = { sm: "sm:max-w-sm", md: "sm:max-w-lg", lg: "sm:max-w-2xl", xl: "sm:max-w-3xl" };
+
+// The Cancel / submit button pair every form dialog ends with.
+export function FormFooter({ onClose, saving, submitLabel, savingLabel = "Saving…" }) {
+  return (
+    <>
+      <button type="button" className="btn-secondary" onClick={onClose}>Cancel</button>
+      <button type="submit" className="btn-primary" disabled={saving}>{saving ? savingLabel : submitLabel}</button>
+    </>
+  );
+}
 
 // The one shell every dialog, form and side panel uses.
 //   Phones:   a bottom sheet -- slides up, rounded top, grab handle, drag it down to close,

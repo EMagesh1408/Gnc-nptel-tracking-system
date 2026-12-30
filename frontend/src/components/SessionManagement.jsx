@@ -1,10 +1,11 @@
-import React, { useCallback, useEffect, useMemo, useState } from "react";
-import api from "../api";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import api, { errMsg } from "../api";
 import { useToast } from "../context/ToastContext";
 import { useRefreshSessions } from "../context/SessionsContext";
 import { PlusIcon, TrashIcon, CalendarIcon, CheckIcon, ChevronDownIcon } from "./Icons";
 import ConfirmDialog from "./ConfirmDialog";
 import { Bar } from "./Skeleton";
+import { fmtDate } from "../utils/format";
 
 // The two NPTEL terms every academic year has. They are shown as ready-made, clickable choices.
 const TERMS = [
@@ -12,7 +13,6 @@ const TERMS = [
   { name: "July-December", title: "July – December", caption: "July to December" },
 ];
 const SESSION_NAME_RE = /^[A-Za-z0-9][A-Za-z0-9 -]{1,30}$/;
-const fmtDate = (d) => (d ? new Date(d).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" }) : "—");
 const yearLabel = (start) => `${start}-${String((start + 1) % 100).padStart(2, "0")}`;
 // The academic year that is running now: June onwards belongs to the year that started this calendar year.
 const currentStart = () => { const d = new Date(); return d.getMonth() >= 5 ? d.getFullYear() : d.getFullYear() - 1; };
@@ -39,7 +39,7 @@ export default function SessionManagement() {
       const { data } = await api.get("/sessions/manage");
       setRows(data);
     } catch (err) {
-      showToast(err.response?.data?.message || "Could not load sessions", "error");
+      showToast(errMsg(err, "Could not load sessions"), "error");
     } finally {
       setLoading(false);
     }
@@ -72,7 +72,7 @@ export default function SessionManagement() {
         await api.post("/sessions", { name: n });
         done.push(n);
       } catch (err) {
-        failed.push(err.response?.data?.message || `Could not add "${n}"`);
+        failed.push(errMsg(err, `Could not add "${n}"`));
       }
     }
     if (done.length) {
@@ -94,7 +94,7 @@ export default function SessionManagement() {
       showToast(`Session "${s.name}" deleted`, "success");
       await Promise.all([load(), refreshEverywhere()]);
     } catch (err) {
-      showToast(err.response?.data?.message || "Could not delete the session", "error");
+      showToast(errMsg(err, "Could not delete the session"), "error");
     }
   };
 

@@ -41,6 +41,22 @@ const detectContentType = (buf) => {
   return "";
 };
 
+// The message shown when the upload itself fails (wrong type or over the size limit).
+const uploadErrorMessage = (uploadErr) =>
+  uploadErr.code === "LIMIT_FILE_SIZE"
+    ? `The certificate is too large. It must be between ${MIN_FILE_SIZE / 1024} KB and ${MAX_FILE_SIZE / 1024} KB.`
+    : `Upload failed. Use a PDF, JPG or PNG between ${MIN_FILE_SIZE / 1024} KB and ${MAX_FILE_SIZE / 1024} KB.`;
+
+// Checks an uploaded file's presence, size and real content. Returns { contentType } when the
+// file is usable, or { error } with the exact message to show (callers word two of them).
+const checkCertificateFile = (file, { noFileMessage, tooSmallMessage }) => {
+  if (!file) return { error: noFileMessage };
+  if (file.size < MIN_FILE_SIZE) return { error: tooSmallMessage };
+  const contentType = detectContentType(file.buffer);
+  if (!contentType) return { error: "This file is not a genuine PDF, JPG or PNG." };
+  return { contentType };
+};
+
 const isDbRef = (url) => typeof url === "string" && url.startsWith("db:");
 
 // Saves an uploaded file and returns the reference to keep on the record ("db:<id>").
@@ -53,6 +69,19 @@ const storeCertificate = async (file, studentId, contentType) => {
     studentId,
   });
   return `db:${id}`;
+};
+
+// Stores the file, then runs apply(ref) to save it on the record. If apply fails, the stored
+// file is removed again so no orphan is left behind; the error is rethrown for the caller.
+const saveUploadedCertificate = async (file, studentId, contentType, apply) => {
+  const ref = await storeCertificate(file, studentId, contentType);
+  try {
+    await apply(ref);
+  } catch (err) {
+    await removeCertificateFile(ref);
+    throw err;
+  }
+  return ref;
 };
 
 // Removes a stored certificate (database copy or an older file on disk). Never throws.
@@ -86,4 +115,4 @@ const readCertificate = async (storedUrl) => {
   }
 };
 
-module.exports = { uploadCertificate, MIN_FILE_SIZE, MAX_FILE_SIZE, detectContentType, storeCertificate, removeCertificateFile, readCertificate };
+module.exports = { uploadCertificate, MIN_FILE_SIZE, MAX_FILE_SIZE, detectContentType, storeCertificate, removeCertificateFile, readCertificate, uploadErrorMessage, checkCertificateFile, saveUploadedCertificate };

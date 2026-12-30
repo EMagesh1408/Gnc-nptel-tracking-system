@@ -92,7 +92,8 @@ const gradeFromScore = (score) => {
 //   - Score and grade only exist when the student is Qualified. The grade is always worked out from the score.
 //   - Verified only makes sense once a certificate file has actually been uploaded.
 //   - The overall status is always derived, never typed in.
-const normalizeRecord = (r) => {
+// Settles the certificate + exam status pair. Returns the settled certificate status.
+const settleCertificateStatus = (r) => {
   const raw = String(r.certificateStatus || "").trim();
   let cert = raw === "Received" ? QUALIFIED : CERTIFICATE_STATUSES.includes(raw) ? raw : NOT_QUALIFIED;
   r.examStatus = EXAM_STATUSES.includes(r.examStatus) ? r.examStatus : "";
@@ -100,7 +101,11 @@ const normalizeRecord = (r) => {
   // Absent: the certificate is locked. (Qualified keeps winning only for old, contradictory data.)
   if (r.examStatus === "Absent" && cert !== QUALIFIED) cert = NOT_QUALIFIED;
   r.certificateStatus = cert;
+  return cert;
+};
 
+// What each certificate outcome means for enrollment, exam, assignments, score and grade.
+const applyCertificateOutcome = (r, cert) => {
   if (cert === QUALIFIED) {
     r.enrollmentStatus = true;
     r.examRegistrationStatus = true;
@@ -113,16 +118,22 @@ const normalizeRecord = (r) => {
     r.score = null;
     r.grade = "";
   }
-  // NPTEL Top 5 is a simple tick-box (topPerformer), only possible for a Qualified course.
-  // The old 1-5 rank is still accepted and preserved when present (records saved before the
-  // tick-box), and a valid rank on its own also counts as Top 5 for those legacy records.
+};
+
+// NPTEL Top 5 is a simple tick-box (topPerformer), only possible for a Qualified course.
+// The old 1-5 rank is still accepted and preserved when present (records saved before the
+// tick-box), and a valid rank on its own also counts as Top 5 for those legacy records.
+const applyTopPerformer = (r, cert) => {
   const rank = Number(r.nationalRank);
   const validRank = r.nationalRank !== null && r.nationalRank !== undefined && r.nationalRank !== "" && Number.isInteger(rank) && rank >= 1 && rank <= 5;
   const wantsTop5 = r.topPerformer === true || r.topPerformer === "true";
   r.nationalRank = cert === QUALIFIED && validRank ? rank : null;
   r.topPerformer = cert === QUALIFIED && (r.nationalRank !== null || wantsTop5);
-  // Exam fee <-> exam registration (kept in sync both ways, so old data that only has the
-  // boolean still reads correctly: registered => fees were paid).
+};
+
+// Exam fee <-> exam registration (kept in sync both ways, so old data that only has the
+// boolean still reads correctly: registered => fees were paid).
+const syncExamFeeAndRegistration = (r, cert) => {
   r.examFeeStatus = cleanExamFeeStatus(r.examFeeStatus);
   if (cert === QUALIFIED || cert === WITHHELD || cert === EXAM_PASSED_ASSIGNMENT_FAILED || r.examStatus === "Attended") {
     r.examFeeStatus = EXAM_FEE_PAID;
@@ -137,6 +148,13 @@ const normalizeRecord = (r) => {
     r.examRegistrationStatus = false;
   }
   if (r.examRegistrationStatus) r.enrollmentStatus = true;
+};
+
+const normalizeRecord = (r) => {
+  const cert = settleCertificateStatus(r);
+  applyCertificateOutcome(r, cert);
+  applyTopPerformer(r, cert);
+  syncExamFeeAndRegistration(r, cert);
   if (!r.certificateDocUrl) {
     r.verified = false;
     r.verifiedAt = null;

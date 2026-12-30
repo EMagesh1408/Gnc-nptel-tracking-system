@@ -8,6 +8,7 @@ const fs = require("fs");
 const path = require("path");
 const crypto = require("crypto");
 const { spawnSync } = require("child_process");
+const { LOCAL_ORIGINS } = require("./shared");
 
 const root = path.join(__dirname, "..");
 const npm = process.platform === "win32" ? "npm.cmd" : "npm";
@@ -15,7 +16,7 @@ const say = (m) => console.log(m);
 
 // ---- backend/.env ----
 const envPath = path.join(root, "backend", ".env");
-const origins = "http://localhost:5173,http://localhost:5174";
+const origins = LOCAL_ORIGINS.join(",");
 if (!fs.existsSync(envPath)) {
   const example = fs.readFileSync(path.join(root, "backend", ".env.example"), "utf8");
   const secret = crypto.randomBytes(48).toString("hex");

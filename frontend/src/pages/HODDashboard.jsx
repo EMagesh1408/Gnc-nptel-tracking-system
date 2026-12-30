@@ -1,5 +1,5 @@
 import { programmeLabel } from "../data/hierarchy";
-import React, { useEffect, useState, useCallback } from "react";
+import { useState } from "react";
 import Layout from "../components/Layout";
 import Breadcrumb from "../components/Breadcrumb";
 import ModernFilters from "../components/ModernFilters";
@@ -18,6 +18,7 @@ import { useAuth } from "../context/AuthContext";
 import { useToast } from "../context/ToastContext";
 import api from "../api";
 import { useDebounced } from "../hooks/useDebounced";
+import { useDashboardData } from "../hooks/useDashboard";
 
 const TABS = [
   { key: "dashboard", label: "Dashboard", icon: (on) => <NavDashboardIcon active={on} /> },
@@ -35,60 +36,18 @@ export default function HODDashboard() {
   const [activeTab, setActiveTab] = useState("records"); // "dashboard" | "records"
   const [recordsSubTab, setRecordsSubTab] = useState("all"); // all | pending
 
-  const [students, setStudents] = useState([]);
-  const [summary, setSummary] = useState(null);
-  const [summaryLoading, setSummaryLoading] = useState(true);
-  const [loading, setLoading] = useState(false);
-  const [loadError, setLoadError] = useState("");
   const [filters, setFilters] = useState({ ...lockedFilters, session: "", status: "", search: "" });
   const query = useDebounced(filters); // what is actually sent to the server (waits for typing to pause)
+  // HOD's department is already a bounded scope, so records show immediately (no gate).
+  const { students, summary, summaryLoading, loading, loadError, verifyingRecordId, loadStudents, loadSummary, handleToggleVerify } = useDashboardData(query);
 
   const [viewStudentId, setViewStudentId] = useState(null);
   const [editStudent, setEditStudent] = useState(null);
   const [showAddStudent, setShowAddStudent] = useState(false);
   const [showUpload, setShowUpload] = useState(false);
   const [showExport, setShowExport] = useState(false);
-  const [verifyingRecordId, setVerifyingRecordId] = useState(null);
 
   const viewStudent = students.find((s) => s._id === viewStudentId) || null;
-
-  const scopedParams = useCallback(() => {
-    const params = { ...query };
-    Object.keys(params).forEach((k) => !params[k] && delete params[k]);
-    return params;
-  }, [query]);
-
-  const loadSummary = useCallback(async () => {
-    setSummaryLoading(true);
-    try {
-      const { data } = await api.get("/analytics/summary", { params: scopedParams() });
-      setSummary(data);
-    } catch (err) {
-      setLoadError(err.response?.data?.message || "Could not load analytics");
-    } finally {
-      setSummaryLoading(false);
-    }
-  }, [scopedParams]);
-
-  useEffect(() => { loadSummary(); }, [loadSummary]);
-
-  // HOD's department is already a bounded, reasonably-sized scope (unlike Admin's
-  // whole-college view), so records show immediately rather than requiring further
-  // narrowing -- matching the reference design.
-  const loadStudents = useCallback(async () => {
-    setLoading(true);
-    setLoadError("");
-    try {
-      const { data } = await api.get("/students", { params: scopedParams() });
-      setStudents(data);
-    } catch (err) {
-      setLoadError(err.response?.data?.message || "Could not load data. Please try again.");
-    } finally {
-      setLoading(false);
-    }
-  }, [scopedParams]);
-
-  useEffect(() => { loadStudents(); }, [loadStudents]);
 
   const saveStudent = async (form) => {
     const { data } = await api.post("/students", form);
@@ -103,20 +62,6 @@ export default function HODDashboard() {
     setEditStudent(null);
     showToast("Student details updated", "success");
     loadStudents();
-  };
-
-  const handleToggleVerify = async (student, record, verified) => {
-    setVerifyingRecordId(record._id);
-    try {
-      await api.put(`/students/${student._id}/records/${record._id}/verify`, { verified });
-      showToast(verified ? "Certificate marked as verified" : "Verification removed", "success");
-      loadStudents();
-      loadSummary();
-    } catch (err) {
-      showToast(err.response?.data?.message || "Could not update verification", "error");
-    } finally {
-      setVerifyingRecordId(null);
-    }
   };
 
   const subTabs = [

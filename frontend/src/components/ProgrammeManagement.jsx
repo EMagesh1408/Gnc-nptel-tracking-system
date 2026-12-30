@@ -1,13 +1,12 @@
-import React, { useMemo, useState } from "react";
-import api from "../api";
-import Modal from "./Modal";
+import { useMemo, useState } from "react";
+import api, { errMsg } from "../api";
+import Modal, { FormFooter } from "./Modal";
 import ConfirmDialog from "./ConfirmDialog";
 import { useToast } from "../context/ToastContext";
 import { useHierarchy } from "../context/HierarchyContext";
 import { programmeLabel } from "../data/hierarchy";
 import { PlusIcon, TrashIcon, EditIcon, SearchIcon, LockIcon, CheckIcon } from "./Icons";
 
-const msg = (err, fallback) => err?.response?.data?.message || fallback;
 const PREFIXES = ["B.Sc.", "M.Sc.", "B.A.", "M.A.", "B.Com.", "BBA"];
 
 // Chips for a list of degrees, with an input to add more and tap-to-add suggestions.
@@ -75,7 +74,7 @@ function EditDegrees({ dept, onClose, onSaved }) {
       await onSaved();
       onClose();
     } catch (err) {
-      setError(msg(err, "Could not save the degrees"));
+      setError(errMsg(err, "Could not save the degrees"));
     } finally {
       setSaving(false);
     }
@@ -86,7 +85,7 @@ function EditDegrees({ dept, onClose, onSaved }) {
       subtitle="The degrees this programme offers."
       onClose={onClose}
       onSubmit={save}
-      footer={<><button type="button" className="btn-secondary" onClick={onClose}>Cancel</button><button type="submit" className="btn-primary" disabled={saving}>{saving ? "Saving…" : "Save degrees"}</button></>}
+      footer={<FormFooter onClose={onClose} saving={saving} submitLabel="Save degrees" />}
     >
       <DegreeEditor degrees={degrees} setDegrees={setDegrees} programmeName={programmeLabel(dept.department).replace(/^Programme of\s+/i, "")} />
       {error && <p className="mt-3 text-sm text-rose-600" role="alert">{error}</p>}
@@ -125,7 +124,7 @@ export default function ProgrammeManagement() {
       setDegrees([]);
       await refresh();
     } catch (err) {
-      setError(msg(err, "Could not add the programme"));
+      setError(errMsg(err, "Could not add the programme"));
     } finally {
       setSaving(false);
     }
@@ -139,7 +138,7 @@ export default function ProgrammeManagement() {
       showToast(`"${programmeLabel(d.department)}" deleted`, "success");
       await refresh();
     } catch (err) {
-      showToast(msg(err, "Could not delete the programme"), "error");
+      showToast(errMsg(err, "Could not delete the programme"), "error");
     }
   };
 

@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import ProgressRing from "./ProgressRing";
 import { ShieldIcon, TargetIcon, ClockIcon } from "./Icons";
 import { greetName, greetingFor } from "../utils/person";

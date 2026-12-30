@@ -1,4 +1,4 @@
-import React, { createContext, useCallback, useContext, useEffect, useState } from "react";
+import { createContext, useCallback, useContext, useEffect, useState } from "react";
 
 // Two reading / look preferences, both remembered on this device and applied as attributes on <html>
 // (index.css reads them; index.html applies them before the first paint):

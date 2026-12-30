@@ -3,7 +3,7 @@ const path = require("path");
 const Students = require("../db/students");
 const Audit = require("../db/audit");
 const { buildRecord } = require("../db/records");
-const { uploadCertificate, MIN_FILE_SIZE, MAX_FILE_SIZE, detectContentType, storeCertificate, removeCertificateFile } = require("../middleware/upload");
+const { uploadCertificate, MIN_FILE_SIZE, MAX_FILE_SIZE, uploadErrorMessage, checkCertificateFile, saveUploadedCertificate } = require("../middleware/upload");
 const { portalLimiter } = require("../middleware/security");
 const { sendError } = require("../utils/errors");
 const { str } = require("../utils/query");
@@ -97,15 +97,14 @@ router.post("/lookup", async (req, res) => {
 // POST /api/portal/upload   multipart: registerNumber, name, recordId, certificate (file)
 router.post("/upload", (req, res) => {
   uploadCertificate.single("certificate")(req, res, async (uploadErr) => {
-    if (uploadErr) {
-      const tooBig = uploadErr.code === "LIMIT_FILE_SIZE";
-      return res.status(400).json({ message: tooBig ? `The certificate is too large. It must be between ${MIN_FILE_SIZE / 1024} KB and ${MAX_FILE_SIZE / 1024} KB.` : `Upload failed. Use a PDF, JPG or PNG between ${MIN_FILE_SIZE / 1024} KB and ${MAX_FILE_SIZE / 1024} KB.` });
-    }
+    if (uploadErr) return res.status(400).json({ message: uploadErrorMessage(uploadErr) });
     try {
-      if (!req.file) return res.status(400).json({ message: "Choose your certificate file first." });
-      if (req.file.size < MIN_FILE_SIZE) return res.status(400).json({ message: `The file is too small (${Math.max(1, Math.round(req.file.size / 1024))} KB). It must be between ${MIN_FILE_SIZE / 1024} KB and ${MAX_FILE_SIZE / 1024} KB.` });
-      const contentType = detectContentType(req.file.buffer);
-      if (!contentType) return res.status(400).json({ message: "This file is not a genuine PDF, JPG or PNG." });
+      const checked = checkCertificateFile(req.file, {
+        noFileMessage: "Choose your certificate file first.",
+        tooSmallMessage: `The file is too small (${Math.max(1, Math.round((req.file ? req.file.size : 0) / 1024))} KB). It must be between ${MIN_FILE_SIZE / 1024} KB and ${MAX_FILE_SIZE / 1024} KB.`,
+      });
+      if (checked.error) return res.status(400).json({ message: checked.error });
+      const { contentType } = checked;
 
       const found = await findStudent(req.body.registerNumber, req.body.name);
       if (found.error) return res.status(found.status || 400).json({ message: found.error });
@@ -117,9 +116,8 @@ router.post("/upload", (req, res) => {
       const state = courseState(record);
       if (!state.canUpload) return res.status(409).json({ message: state.text });
 
-      const ref = await storeCertificate(req.file, student._id, contentType);
       let saved;
-      try {
+      await saveUploadedCertificate(req.file, student._id, contentType, async (ref) => {
         saved = buildRecord(record, {
           certificateDocUrl: ref,
           certificateFileName: path.basename(req.file.originalname).slice(0, 150),
@@ -129,10 +127,7 @@ router.post("/upload", (req, res) => {
           verifiedAt: null,
         });
         await Students.updateRecord(student._id, record._id, saved);
-      } catch (err) {
-        await removeCertificateFile(ref); // never leave an orphan file behind
-        throw err;
-      }
+      });
 
       Audit.create({ actorName: `${student.name} (student portal)`, role: "student", action: "certificate.upload", target: `${student.registerNumber} - ${student.name}`, detail: record.courseName, ip: req.ip || "" });
       res.json({ message: "Certificate uploaded. It will count after your HOD verifies it.", course: publicCourse({ ...saved, _id: record._id }) });

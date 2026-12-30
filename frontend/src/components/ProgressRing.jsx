@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 
 // Circular progress with the percentage in the middle. The ring fills in once when it appears.
 export default function ProgressRing({ value = 0, size = 88, stroke = 8, label, track = "rgba(255,255,255,0.22)", color = "#fff", textClass = "text-white" }) {

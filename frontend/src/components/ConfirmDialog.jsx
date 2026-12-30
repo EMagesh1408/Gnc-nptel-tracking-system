@@ -1,4 +1,3 @@
-import React from "react";
 import Modal from "./Modal";
 
 // Confirmation before any destructive action. On phones it rises as a bottom sheet with the

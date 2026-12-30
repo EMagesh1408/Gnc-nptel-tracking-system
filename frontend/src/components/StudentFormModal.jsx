@@ -1,9 +1,9 @@
-import React, { useEffect, useRef, useState } from "react";
-import api from "../api";
+import { useEffect, useRef, useState } from "react";
+import api, { errMsg } from "../api";
 import { programmeLabel } from "../data/hierarchy";
 import { useHierarchy } from "../context/HierarchyContext";
 import { useSessions } from "../context/SessionsContext";
-import Modal from "./Modal";
+import Modal, { FormFooter } from "./Modal";
 import CourseSelect from "./CourseSelect";
 import DurationSelect from "./DurationSelect";
 
@@ -106,7 +106,7 @@ export default function StudentFormModal({ student, onClose, onSave, lockSchool,
     try {
       await onSave(isEdit ? form : { ...form, records });
     } catch (err) {
-      setError(err.response?.data?.message || "Could not save student");
+      setError(errMsg(err, "Could not save student"));
     } finally {
       setSaving(false);
     }
@@ -117,14 +117,7 @@ export default function StudentFormModal({ student, onClose, onSave, lockSchool,
       title={isEdit ? "Edit student details" : "Add student"}
       onClose={onClose}
       onSubmit={submit}
-      footer={
-        <>
-          <button type="button" className="btn-secondary" onClick={onClose}>Cancel</button>
-          <button type="submit" className="btn-primary" disabled={saving}>
-            {saving ? "Saving..." : isEdit ? "Save changes" : "Add student"}
-          </button>
-        </>
-      }
+      footer={<FormFooter onClose={onClose} saving={saving} savingLabel="Saving..." submitLabel={isEdit ? "Save changes" : "Add student"} />}
     >
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
         {error && <div className="sm:col-span-2 text-sm text-rose-700 bg-rose-50 border border-rose-200 rounded-lg px-3 py-2" role="alert">{error}</div>}

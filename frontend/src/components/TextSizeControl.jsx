@@ -1,4 +1,3 @@
-import React from "react";
 import { useTextSize, TEXT_SIZES } from "../context/TextSizeContext";
 
 // Three-step text size picker: Normal / Large / Extra large. The letters get bigger so the choice is obvious.

@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import { useState } from "react";
 import ProgrammeManagement from "./ProgrammeManagement";
 import CourseManagement from "./CourseManagement";
 import SessionManagement from "./SessionManagement";

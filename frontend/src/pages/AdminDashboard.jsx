@@ -1,5 +1,5 @@
 import { programmeLabel } from "../data/hierarchy";
-import React, { useEffect, useState, useCallback } from "react";
+import { useState } from "react";
 import Layout from "../components/Layout";
 import ModernFilters from "../components/ModernFilters";
 import CourseTable, { countStudents, countCourseRows } from "../components/CourseTable";
@@ -19,8 +19,9 @@ import SetupPanel from "../components/SetupPanel";
 import AuditLog from "../components/AuditLog";
 import ConfirmDialog from "../components/ConfirmDialog";
 import { useToast } from "../context/ToastContext";
-import api from "../api";
+import api, { errMsg } from "../api";
 import { useDebounced } from "../hooks/useDebounced";
+import { useDashboardData } from "../hooks/useDashboard";
 
 const TABS = [
   { key: "dashboard", label: "Dashboard", icon: (on) => <NavDashboardIcon active={on} /> },
@@ -34,77 +35,17 @@ export default function AdminDashboard() {
   const { showToast } = useToast();
   const { user } = useAuth();
   const sessions = useSessions();
-  const [students, setStudents] = useState([]);
-  const [summary, setSummary] = useState(null);
-  const [summaryLoading, setSummaryLoading] = useState(true);
-  const [loading, setLoading] = useState(false);
-  const [loadError, setLoadError] = useState("");
   const [filters, setFilters] = useState({});
   const query = useDebounced(filters); // what is actually sent to the server (waits for typing to pause)
   const [activeTab, setActiveTab] = useState("dashboard"); // "dashboard" | "records" | "accounts" | "setup" | "activity"
 
   const [viewStudentId, setViewStudentId] = useState(null);
-  const [verifyingRecordId, setVerifyingRecordId] = useState(null);
   const [deleteTarget, setDeleteTarget] = useState(null);
 
   const requiredFiltersMet = !!filters.department;
+  // The raw list stays hidden until a programme is picked; analytics scopes to whatever is selected.
+  const { students, summary, summaryLoading, loading, loadError, verifyingRecordId, loadStudents, loadSummary, handleToggleVerify } = useDashboardData(query, { studentsReady: requiredFiltersMet });
   const viewStudent = students.find((s) => s._id === viewStudentId) || null;
-
-  const scopedParams = useCallback(() => {
-    const params = { ...query };
-    Object.keys(params).forEach((k) => !params[k] && delete params[k]);
-    return params;
-  }, [query]);
-
-  // Analytics is aggregate and scopes to whatever's selected so far (even just a
-  // School), independent of the stricter Department+Year+Section gate that governs
-  // the raw student list below.
-  const loadSummary = useCallback(async () => {
-    setSummaryLoading(true);
-    try {
-      const { data } = await api.get("/analytics/summary", { params: scopedParams() });
-      setSummary(data);
-    } catch (err) {
-      setLoadError(err.response?.data?.message || "Could not load analytics");
-    } finally {
-      setSummaryLoading(false);
-    }
-  }, [scopedParams]);
-
-  useEffect(() => { loadSummary(); }, [loadSummary]);
-
-  const loadStudents = useCallback(async () => {
-    if (!requiredFiltersMet) {
-      setStudents([]);
-      return;
-    }
-    setLoading(true);
-    setLoadError("");
-    try {
-      const { data } = await api.get("/students", { params: scopedParams() });
-      setStudents(data);
-    } catch (err) {
-      setLoadError(err.response?.data?.message || "Could not load data. Please try again.");
-    } finally {
-      setLoading(false);
-    }
-  }, [scopedParams, requiredFiltersMet]);
-
-  useEffect(() => { loadStudents(); }, [loadStudents]);
-
-  const handleToggleVerify = async (student, record, verified) => {
-    setVerifyingRecordId(record._id);
-    try {
-      await api.put(`/students/${student._id}/records/${record._id}/verify`, { verified });
-      showToast(verified ? "Certificate marked as verified" : "Verification removed", "success");
-      loadStudents();
-      loadSummary();
-    } catch (err) {
-      showToast(err.response?.data?.message || "Could not update verification", "error");
-    } finally {
-      setVerifyingRecordId(null);
-    }
-  };
 
   const confirmDelete = async () => {
     const s = deleteTarget;
@@ -116,7 +57,7 @@ export default function AdminDashboard() {
       loadStudents();
       loadSummary();
     } catch (err) {
-      showToast(err.response?.data?.message || "Could not delete this student", "error");
+      showToast(errMsg(err, "Could not delete this student"), "error");
     }
   };
 

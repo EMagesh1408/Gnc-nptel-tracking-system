@@ -1,4 +1,3 @@
-import React from "react";
 
 // Floating round action button for phones (hidden from tablets up, where the normal toolbar shows).
 // raised: lift it above the bottom navigation bar when the page has one.

@@ -1,6 +1,7 @@
 // Tells you what is wrong, in plain words:  node scripts/check.js   (or: npm run check)
 const fs = require("fs");
 const path = require("path");
+const { PLACEHOLDER_DB_URL, LOCAL_ORIGINS } = require("./shared");
 const root = path.join(__dirname, "..");
 const API = process.env.API || "http://localhost:5000";
 let bad = 0;
@@ -17,9 +18,9 @@ const val = (txt, key) => (txt && (txt.match(new RegExp(`^${key}=(.*)$`, "m")) |
   else {
     ok("backend/.env exists");
     const origins = val(env, "CLIENT_ORIGIN").split(",").map((s) => s.trim().replace(/\/$/, ""));
-    for (const o of ["http://localhost:5173", "http://localhost:5174"]) origins.includes(o) ? ok(`CLIENT_ORIGIN allows ${o}`) : no(`CLIENT_ORIGIN does not allow ${o}`, "run: npm run setup, then restart the backend");
+    for (const o of LOCAL_ORIGINS) origins.includes(o) ? ok(`CLIENT_ORIGIN allows ${o}`) : no(`CLIENT_ORIGIN does not allow ${o}`, "run: npm run setup, then restart the backend");
     const dbUrl = val(env, "DATABASE_URL");
-    if (!dbUrl || /YOUR[-_]PASSWORD|YOUR[-_]PROJECT[-_]REF|YOUR[-_]REGION|\[YOUR-PASSWORD\]/i.test(dbUrl)) no("DATABASE_URL in backend/.env is not set", "Supabase -> Connect -> Connection string -> Session pooler: copy it into backend/.env and put your database password in it");
+    if (!dbUrl || PLACEHOLDER_DB_URL.test(dbUrl)) no("DATABASE_URL in backend/.env is not set", "Supabase -> Connect -> Connection string -> Session pooler: copy it into backend/.env and put your database password in it");
     else ok("DATABASE_URL is set");
     if (val(env, "JWT_SECRET").length < 32) no("JWT_SECRET is missing or too short", "run: npm run setup (on a copy without .env) or paste a 48+ character random string");
   }
@@ -46,7 +47,7 @@ const val = (txt, key) => (txt && (txt.match(new RegExp(`^${key}=(.*)$`, "m")) |
   if (health && health.status) {
     const who = await (await fetch(`${API}/`)).json().catch(() => ({}));
     who.app === "nptel-backend" ? ok(`backend version ${who.version}, student portal ${who.portal ? "ready" : "MISSING (old backend)"}`) : no("This backend is an OLD version (no student portal)", "stop it and start the backend from the NEW folder");
-    for (const o of ["http://localhost:5173", "http://localhost:5174"]) {
+    for (const o of LOCAL_ORIGINS) {
       const r = await fetch(`${API}/api/health`, { headers: { Origin: o } });
       r.headers.get("access-control-allow-origin") === o ? ok(`browser calls from ${o} are allowed`) : no(`browser calls from ${o} are BLOCKED`, "add it to CLIENT_ORIGIN in backend/.env and restart the backend");
     }
