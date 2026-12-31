@@ -5,8 +5,8 @@ import { useTheme } from "../context/ThemeContext";
 import { useDisplay } from "../context/DisplayContext";
 import { useToast } from "../context/ToastContext";
 import { NavSlotContext } from "../context/NavSlot";
-import { SunIcon, MoonIcon, ChevronDownIcon, ShieldIcon, WifiOffIcon, ArrowUpIcon, PowerIcon, UserIcon } from "./Icons";
-import LogoutDialog from "./LogoutDialog";
+import { SunIcon, MoonIcon, ChevronDownIcon, ShieldIcon, WifiOffIcon, ArrowUpIcon, UserIcon } from "./Icons";
+import SlideToLogout from "./SlideToLogout";
 import SignOutScreen from "./SignOutScreen";
 import IdleWarning from "./IdleWarning";
 import { programmeLabel } from "../data/hierarchy";
@@ -160,7 +160,6 @@ function ProfileMenu({ user, onOpenProfile, onTour }) {
 export default function Layout({ children }) {
   const { user, logout, idleLeft, staySignedIn } = useAuth();
   const { showToast } = useToast();
-  const [confirmLogout, setConfirmLogout] = useState(false);
   const [showProfile, setShowProfile] = useState(false);
   const [signingOut, setSigningOut] = useState(false);
   const [scrolled, setScrolled] = useState(false);
@@ -204,7 +203,6 @@ export default function Layout({ children }) {
   useEffect(() => () => clearTimeout(outTimer.current), []);
 
   const startSignOut = () => {
-    setConfirmLogout(false);
     setSigningOut(true);
     const reduce = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
     outTimer.current = setTimeout(logout, reduce ? 500 : SIGN_OUT_MS);
@@ -237,10 +235,7 @@ export default function Layout({ children }) {
                 <div className="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
                   <ThemeToggle className="hidden sm:inline-flex" />
                   <ProfileMenu user={user} onOpenProfile={() => setShowProfile(true)} onTour={() => setTourOpen(true)} />
-                  <button type="button" onClick={() => setConfirmLogout(true)} aria-label="Log out" title="Log out" data-tour="logout" className="logout-pill">
-                    <span className="lp-dot"><PowerIcon size={17} /></span>
-                    <span className="lp-label">Log out</span>
-                  </button>
+                  <SlideToLogout onLogout={logout} />
                 </div>
               )}
             </div>
@@ -268,7 +263,6 @@ export default function Layout({ children }) {
 
         {user && <GuidedTour open={tourOpen} steps={steps} onFinish={closeTour} />}
         {showProfile && <ProfileDialog onClose={() => setShowProfile(false)} />}
-        {confirmLogout && <LogoutDialog user={user} onConfirm={startSignOut} onCancel={() => setConfirmLogout(false)} />}
         {typeof idleLeft === "number" && !signingOut && <IdleWarning secondsLeft={idleLeft} onStay={staySignedIn} onLogout={startSignOut} />}
         {signingOut && <SignOutScreen name={greetName(user)} ms={SIGN_OUT_MS} />}
       </div>
