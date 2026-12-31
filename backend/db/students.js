@@ -91,10 +91,10 @@ const whereFor = (scope = {}) => {
   return { sql: conds.length ? `where ${conds.join(" and ")}` : "", params };
 };
 
-// Newest first, every student with all of their course records.
+// Registration number ascending, every student with all of their course records.
 const list = async (scope) => {
   const { sql, params } = whereFor(scope);
-  const { rows } = await query(`select s.* from students s ${sql} order by s.created_at desc, s.id`, params);
+  const { rows } = await query(`select s.* from students s ${sql} order by s.register_number asc, s.id`, params);
   return attachRecords(rows);
 };
 
