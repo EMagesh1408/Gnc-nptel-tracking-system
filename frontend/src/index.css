@@ -607,48 +607,27 @@ html:not(.dark) .app-shell.bg-slate-50 {
 .who-avatar { color: #3b2a05; background: linear-gradient(135deg, #fde68a, #f59e0b); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.5); }
 .profile-hero { background: radial-gradient(80% 140% at 100% 0%, rgba(var(--d-acc-rgb), 0.3), transparent 60%), linear-gradient(125deg, var(--d-1), var(--d-2) 60%, var(--d-3)); }
 
-/* --- slide to log out (SlideToLogout.jsx): dark navy pill track, red fill that follows
-   the red power knob as it is dragged right; releasing early springs the knob back
-   (the transitions below only apply when not dragging, so the drag itself is 1:1) --- */
+/* --- log out button: dark pill with a rose power dot --- */
 .logout-pill {
-  --lp-knob: 2.15rem;
-  position: relative; flex-shrink: 0; overflow: hidden; touch-action: none;
-  user-select: none; -webkit-user-select: none;
-  width: 9rem; height: 2.75rem; border-radius: 999px; color: #f8fafc; font-size: 0.875rem; font-weight: 600; white-space: nowrap;
+  display: inline-flex; align-items: center; gap: 0.6rem; height: 2.75rem; padding: 0 1rem 0 0.3rem;
+  border-radius: 999px; color: #f8fafc; font-size: 0.875rem; font-weight: 600; white-space: nowrap;
   background: linear-gradient(180deg, #1e293b, #0f172a);
   box-shadow: 0 8px 18px -8px rgba(15, 23, 42, 0.6), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  transition: transform 0.15s, box-shadow 0.25s;
 }
-.logout-pill .lp-fill {
-  position: absolute; top: 0; bottom: 0; left: 0; width: calc(0.25rem + var(--lp-knob)); border-radius: 999px;
-  background: linear-gradient(135deg, #fb7185, #e11d48);
-}
-.logout-pill .lp-label {
-  position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
-  padding: 0 0.9rem 0 calc(var(--lp-knob) + 0.85rem);
-}
-.logout-pill .lp-label-pending { padding: 0 calc(var(--lp-knob) + 0.7rem) 0 0.4rem; font-size: 0.8125rem; }
 .logout-pill .lp-dot {
-  position: absolute; top: 50%; left: 0.25rem; width: var(--lp-knob); height: var(--lp-knob);
-  border-radius: 999px; display: grid; place-items: center; color: #fff; cursor: grab; touch-action: none;
+  width: 2.15rem; height: 2.15rem; border-radius: 999px; display: grid; place-items: center; color: #fff;
   background: linear-gradient(135deg, #fb7185, #e11d48);
-  box-shadow: 0 2px 6px rgba(15, 23, 42, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.25);
+  transition: transform 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
 }
-.logout-pill.lp-dragging .lp-dot { cursor: grabbing; }
-.logout-pill:not(.lp-dragging) .lp-dot { transition: transform 0.38s cubic-bezier(0.34, 1.3, 0.64, 1); }
-.logout-pill:not(.lp-dragging) .lp-fill { transition: width 0.38s cubic-bezier(0.34, 1.3, 0.64, 1); }
-.logout-pill:not(.lp-dragging) .lp-label { transition: opacity 0.25s ease, padding 0.3s ease; }
 .logout-pill:hover { box-shadow: 0 12px 24px -8px rgba(225, 29, 72, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.08); }
+.logout-pill:hover .lp-dot { transform: rotate(-14deg) scale(1.08); }
+.logout-pill:active { transform: scale(0.96); }
 .logout-pill:focus-visible { outline: 2px solid #fb7185; outline-offset: 2px; }
-.logout-pill .lp-spinner {
-  width: 1rem; height: 1rem; border-radius: 999px;
-  border: 2px solid rgba(255, 255, 255, 0.45); border-top-color: #fff;
-  animation: lpSpin 0.7s linear infinite;
-}
-@keyframes lpSpin { to { transform: rotate(360deg); } }
 @media (max-width: 639px) {
-  /* phones get the same slide track (just a touch shorter), not the old icon-only circle */
-  .logout-pill { width: 8.5rem; height: 2.5rem; }
-  .logout-pill .lp-label-pending { font-size: 0.75rem; }
+  .logout-pill { width: 2.5rem; height: 2.5rem; padding: 0; justify-content: center; }
+  .logout-pill .lp-dot { width: 2.5rem; height: 2.5rem; }
+  .logout-pill .lp-label { display: none; }
 }
 
 /* --- dark mode --- */
@@ -674,8 +653,7 @@ html.dark .who-role { color: #94a3b8; }
 html.dark .logout-pill { background: rgba(255, 255, 255, 0.07); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.12); }
 
 @media (prefers-reduced-motion: reduce) {
-  .hnav-thumb, .logout-pill, .logout-pill .lp-dot, .logout-pill .lp-fill, .logout-pill .lp-label, .who-chip { transition: none; }
-  .logout-pill .lp-spinner { animation: none; }
+  .hnav-thumb, .logout-pill, .logout-pill .lp-dot, .who-chip { transition: none; }
 }
 
 /* Liquid glass fallback: solid surfaces when the user prefers less transparency */
